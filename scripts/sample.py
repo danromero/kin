@@ -133,7 +133,7 @@ def data():
     out=[{f:v for f,v in p.items() if v!=[]} for p in people.values()]
     for p in out:p.setdefault('records',['S0010'])
     return records+out+[
-        dict(id='Q001',title='Who was Cormac Quillfeather’s wife?',status='open',next='Read the baptisms for 1820 to 1830.',people=['A:4','A:6'],rank=1,
+        dict(id='Q001',title='Who was Cormac Quillfeather’s wife?',status='open',next='Read the baptisms for 1820 to 1830.',people=['A:6'],rank=1,
              searches=[dict(date='2026-01-04',what='Is there a baptism for Fergus?',scope='Bally Sample baptisms, 1826, every page',result='read_in_full',note='No Quillfeather in that year.',by='claude')]),
         dict(id='Q002',title='Who were all the children of Fergus and Nuala?',status='open',next='Read the baptisms from 1849 to 1870.',people=['A:4','A:5'],
              family=dict(parents=['A:4','A:5'],children=['A:3'],mentions=['A son, seen in the 1853 index'],record='S0002')),

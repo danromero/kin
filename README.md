@@ -2,7 +2,25 @@
 
 A command line tool for family research done with AI agents. It keeps the evidence behind every statement, stops guesses from turning into facts, and lets several agents work at once without overwriting each other.
 
+![Drawing the picture, tree, line and stories of an invented family](docs/pictures/walkthrough.webp)
+
 Your family stays on your computer, in a folder of its own. `kin` has no server and no account, and it sends nothing anywhere. An agent you use with it may send what it reads to the company that runs it.
+
+## What it does
+
+- **Remembers the whole case.** Every record, claim, question and search is on file, including the searches that found nothing.
+- **Limits certainty.** The evidence on file caps how sure a claim can be. Unproven links stay marked on every page.
+- **Asks for a second reader.** A parent stays unproven until an agent from another company has read the page without seeing the first answer.
+- **Finds loose ends.** `kin lint` lists what a page says and nobody dealt with. A save waits until each is answered or set aside.
+- **Lets agents share the work.** Each holds one question, and all of its work is saved or none of it.
+- **Draws the results.** A picture of origins, a tree, a report on each line, and the stories the research holds. Code draws them, so the same research gives the same page.
+- **Keeps the family private.** No server and no account. An export stops if it names a recent relative.
+
+An agent on its own can read records well. What it likely won’t do unprompted is keep all of this up from one session to the next. We haven’t tested an agent without `kin`.
+
+We have tested agents with it, on [an invented family](trial/README.md) of 30 papers with a known answer. In three runs each, Opus 5.5 got all 99 ancestors and dates right, and the runs agreed on 73 of 87 statements, up from 35 of 64 before `kin lint`. The smaller Haiku 5.5 got 92 right, missed 6 and got 1 wrong. The papers were typed, so old handwriting is untested.
+
+![What you bring, what kin checks, what your folder keeps and what you get](docs/pictures/how-it-works.png)
 
 ## Try it
 
@@ -16,7 +34,8 @@ export KIN_HOME=~/kin-sample
 ./kin next              # what to work on
 ./kin show A:3          # everything known about someone
 ./kin goal              # each great-great-grandparent and what they rest on
-open ~/kin-sample/out/tree.html
+./kin page               # every page to share, in one file
+open ~/kin-sample/out/pages/all.html
 ```
 
 ## Start your own
@@ -51,19 +70,19 @@ kin search Q012 --what … --scope … --result read_in_full …  # above all wh
 kin finish Q012 --status open --next "Read 1781."
 ```
 
-- **Grades are limited by evidence.** A page nobody has transcribed can only support a guess. A family history can’t take a claim past possible.
-- **Parents need a second reader.** An agent from another AI company reads the scan without seeing the first answer. Until the two agree, the link can’t be called probable.
-- **Nothing on a page goes unweighed.** `kin lint` lists what the pages say that no claim deals with, such as a second child of the same name. A finish waits until each one is answered.
-- **Nothing filed disappears.** The family folder has its own Git history, and `kin` refuses a save that would drop something.
-
-The [research standard](docs/research-standard.md) explains the grades. `kin COMMAND --help` explains each command.
+A page nobody has transcribed can only support a guess, and a family history can’t take a claim past possible. The family folder has its own Git history, and `kin` refuses a save that would drop something. The [research standard](docs/research-standard.md) explains the grades. `kin COMMAND --help` explains each command.
 
 ## Pages to share
+
+| | |
+| --- | --- |
+| ![Where everyone came from](docs/pictures/picture.png) | ![The tree](docs/pictures/tree.png) |
+| ![One line and its open questions](docs/pictures/line.png) | ![A story](docs/pictures/story.png) |
 
 ```sh
 kin page                 # everything below, on one page
 kin page picture         # where everyone came from, with no names
-kin page tree A:41       # the ancestors of one person
+kin page tree A:41       # the ancestors of one person. Press someone to start from them
 kin page line A:41       # one line, with its open questions
 kin story                # stories the research holds, such as two sisters who married two brothers
 kin page story ID

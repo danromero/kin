@@ -27,6 +27,7 @@ svg text{font-family:var(--sans);font-size:var(--small);fill:var(--ink)}
 svg .d{fill:var(--dim)} svg .b{font-weight:600}
 
 .bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);padding:var(--s2) var(--s4);background:var(--bg);border-bottom:var(--hair) solid var(--line)}
+.bar[hidden]{display:none}
 .seg{display:flex;height:var(--control);border-radius:var(--r);background:var(--hover);font-size:var(--small)}
 .seg button{min-width:var(--control);padding:0 var(--s3);border-radius:var(--r);color:var(--dim);text-align:center}
 .seg button[aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:0 0 0 var(--hair) var(--line)}
