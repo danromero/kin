@@ -72,7 +72,8 @@ class Family:
                 for v,l,_ in self.up.get(k,{}).values():
                     now=min(l,self.level[k]) if k in self.level else 0
                     if now>self.level.get(v,-1):self.level[v],moved=now,True
-        self.land,self.guessed=born_in(self.people,[k for k in self.order if k in self.people],self.below)
+        known={k:dict(p,**{f:v[0] for f in ('birth_place','baptism_place') if not p.get(f) and (v:=self.value(k,f))}) for k,p in self.people.items()}  # A birthplace nobody has proven still beats a guess.
+        self.land,self.guessed=born_in(known,[k for k in self.order if k in self.people],self.below)
 
     def name(self,k):return self.people[k]['name'] if k in self.people else self.start
     def country(self,k):

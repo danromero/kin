@@ -7,16 +7,10 @@
   --bg:#fcfcfb;--raised:#fff;--ink:#1b1b1a;--dim:#6b6a66;--line:#e2e1dc;--hover:#f1f0ed;
   --c0:#257de0;--c1:#f47230;--c2:#00b894;--c3:#f2a600;--c4:#ee7fac;--c5:#008a17;--c6:#6a4ce2;--c7:#ec4647;--c8:#a3a29d;
 }
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+@media(prefers-color-scheme:dark){:root{
   --bg:#131312;--raised:#1c1c1b;--ink:#ecebe8;--dim:#a09f99;--line:#30302d;--hover:#262624;
   --c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b;--c5:#0aac23;--c6:#9887ef;--c7:#eb6263;--c8:#84837d;
 }}
-:root[data-theme=dark]{
-  color-scheme:dark;
-  --bg:#131312;--raised:#1c1c1b;--ink:#ecebe8;--dim:#a09f99;--line:#30302d;--hover:#262624;
-  --c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b;--c5:#0aac23;--c6:#9887ef;--c7:#eb6263;--c8:#84837d;
-}
-:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--text)/24px var(--sans);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
@@ -32,7 +26,7 @@ svg{display:block;max-width:100%}
 svg text{font-family:var(--sans);font-size:var(--small);fill:var(--ink)}
 svg .d{fill:var(--dim)} svg .b{font-weight:600}
 
-.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);justify-content:space-between;padding:var(--s2) var(--s4);background:var(--bg);border-bottom:var(--hair) solid var(--line)}
+.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);padding:var(--s2) var(--s4);background:var(--bg);border-bottom:var(--hair) solid var(--line)}
 .seg{display:flex;height:var(--control);border-radius:var(--r);background:var(--hover);font-size:var(--small)}
 .seg button{min-width:var(--control);padding:0 var(--s3);border-radius:var(--r);color:var(--dim);text-align:center}
 .seg button[aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:0 0 0 var(--hair) var(--line)}
@@ -75,9 +69,7 @@ main{max-width:720px}
 .part .gap p+p{margin-top:0}
 .stop .q{margin-top:var(--s4);padding:var(--s3) var(--s4);border-radius:var(--r);background:var(--hover)}
 
+.go{cursor:pointer}.go:hover .b{text-decoration:underline;text-underline-offset:3px}
 [data-v=tree] main,[data-v=picture] main{max-width:1280px}
-.person{margin-top:var(--s6);padding-top:var(--s4);border-top:var(--hair) solid var(--line);min-height:124px}
-.more{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s4);margin-top:var(--s2)}
 .gap{margin-top:var(--s3)}
-.link{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 @media print{.bar,.back{display:none}main{padding:0}}

@@ -22,7 +22,7 @@ GENERAL=((r'(?i)/Users/(?!\w*/?[)|(\'"\\])[a-z]\w*|/home/[a-z]\w+','a path on so
 # Ordinary words this program needs and a small dictionary may lack. Never add one because it is in someone's research.
 PLAIN=set('''baptisms baptized boundaries claude clerk copies email english entries marks marriages origins pages papers parishes
 readings records registers remaining replies witnesses'''.split())
-PICTURES={'sample/baptism.png','sample/marriage.png'}
+PICTURES={'sample/'+n+'.png' for n in ('baptism','marriage','iceland','italy','portugal','wales','brazil')}
 
 def git(*args):return subprocess.run(['git','-C',str(ROOT),*args],capture_output=True,check=True).stdout
 def fold(s):return ''.join(c for c in unicodedata.normalize('NFKD',s.replace('œ','oe').replace('Œ','Oe').replace('ß','ss')) if not unicodedata.combining(c)).casefold()

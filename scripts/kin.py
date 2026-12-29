@@ -1021,7 +1021,7 @@ def cmd_init(k,a):
     if a.sample:
         if a.partner:raise Problem('--sample brings its own people')
         from sample import data,scans as pages_drawn
-        start,objs=dict(sides=['A:1','B:1'],child="Pip Quillfeather"),data()
+        start,objs=dict(sides=['A:1','B:1'],child='Pip Quillfeather',lines={'The Quillfeather line':'A:6','The Skogfinch line':'A:8','The Foglioverde line':'B:4','The Bramblecote line':'B:6'}),data()
         scans=pages_drawn()
     else:
         start,scans=dict(sides=['A:1']+['B:1']*bool(a.partner)),{}

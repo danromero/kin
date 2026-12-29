@@ -576,8 +576,9 @@ class Folder(unittest.TestCase):
         self.ok('page','line','A:6')
         self.assertIn('The Quillfeather line',(self.home/'out/pages/line-A6.html').read_text())
         self.no('not a person','page','tree','A:99')
-        self.no('Nothing in the research','page','story')
-        self.assertIn('0 found',self.ok('story'))
+        self.assertIn('pairs.html',self.ok('page','story','pairs-B10-B29-B4-B5').replace('-B10-B29-B4-B5',''))
+        self.assertIn('2 found',self.ok('story'))
+        self.assertIn('0 loose ends',self.ok('lint'))
         self.no('no story','story','pairs-A1')
         self.ok('export')
     def test_the_family_stays_out_of_the_code_folder(self):
