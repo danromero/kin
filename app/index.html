@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family tree</title>
+<style>/*tokens*/
+/*style*/</style>
+<header>
+  <h1 id="title"><button></button></h1>
+  <div class="seg" id="views" role="radiogroup" aria-label="View">
+    <button data-view="tree" role="radio">Tree</button><button data-view="focus" role="radio">Focus</button>
+  </div>
+  <nav id="lines" aria-label="Families"></nav>
+  <span id="count" aria-live="polite"></span>
+  <label class="check"><input type="checkbox" id="firm">Confirmed only</label>
+  <button id="find">Search<kbd>⌘K</kbd></button>
+</header>
+<main>
+  <canvas id="stage" tabindex="0" aria-label="Family tree. Use the arrow keys to move between people, and E for the evidence behind a link."></canvas>
+  <aside id="panel" aria-live="polite" hidden></aside>
+  <section id="doc" aria-label="Document" hidden></section>
+</main>
+<dialog id="palette"><input id="query" placeholder="Find a person" autocomplete="off" spellcheck="false" aria-label="Find a person"><ul id="hits"></ul></dialog>
+<script>/*data*/</script>
+<script>/*viewer*/</script>
+<script>/*script*/</script>
+</html>

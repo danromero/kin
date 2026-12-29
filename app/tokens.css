@@ -1,0 +1,18 @@
+:root{
+  color-scheme:light dark;
+  --font:-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;
+  --text:13px;--small:12px;--text-line:20px;--name:20px;--name-line:24px;
+  --regular:400;--semibold:600;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;
+  --gutter:16px;--bar:48px;--control:28px;--panel:320px;--palette:480px;
+  --r-small:6px;--r-large:10px;--hair:1px;
+  --bg:#fcfcfb;--raised:#ffffff;--ink:#1b1b1a;--dim:#73726e;--faint:#b5b4af;--line:#e7e6e2;--hover:#f1f0ed;
+  --one:#cf4b5c;--two:#b9770e;--three:#2f78c4;--four:#22886a;
+  --shadow:0 8px 32px rgb(0 0 0/.12);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#131312;--raised:#1c1c1b;--ink:#ecebe8;--dim:#96958f;--faint:#5a5955;--line:#2b2b29;--hover:#262624;
+  --one:#ef7583;--two:#dfa23c;--three:#6aa9ea;--four:#4fbd98;
+  --shadow:0 8px 32px rgb(0 0 0/.5);
+}}
+@media(pointer:coarse){:root{--control:40px}}

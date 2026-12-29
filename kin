@@ -1,0 +1,7 @@
+#!/bin/sh
+me=$0
+while [ -L "$me" ]; do
+  to=$(readlink "$me")
+  case $to in /*) me=$to ;; *) me=$(dirname "$me")/$to ;; esac
+done
+exec python3 "$(dirname "$me")/scripts/kin.py" "$@"
