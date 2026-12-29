@@ -108,6 +108,10 @@ def born(d,i,c):
         n=next((n for n,w in d.who[k].items() if w==i),None)
         if n:yield k,n
 
+def told(d,i,role,parent):
+    """The separate records on file that name this parent for this person. Copies count once, and accounts someone compiled not at all."""
+    return {root_record(d.R,k) for k in d.R if d.R[k].get('kind')!='authored' for ch,kind,pa in d.said[k] if kind in (role,'parent') and d.who[k].get(ch)==i and d.who[k].get(pa)==parent}
+
 def about(d,i):
     """Everything loose about one person, as (record or None, what to do)."""
     out=[]
@@ -133,10 +137,10 @@ def about(d,i):
         by=defaultdict(dict)
         for c in d.claims(i,role):
             for t in c.get('cites',[]):
-                if c['grade'] in ('possible','speculative') and 'entry' in t and t.get('evidence')!='negative' and 'analysis' not in c:by[t['record'],t['entry']][c['value']]=c
+                if c['grade'] in ('possible','speculative') and 'entry' in t and t.get('evidence')!='negative' and not ('analysis' in c and d.dated(c['value'])):by[t['record'],t['entry']][c['value']]=c
         for (k,n),rivals in sorted(by.items()):
             if held[role] or len(rivals)<2 or n not in d.entry[k] or not all(first(d.P[v]['name'])==first(d.entry[k][n]['name']) for v in rivals):continue
-            out.append((k,f"{k}.{n} is one person, and {' and '.join(d.name(v) for v in sorted(rivals))} are both offered as that {role} of {d.name(i)}. If the doubt is only which baptism is theirs, use one profile for the {role}, claim it at the grade {k} earns, and put the doubt on that profile’s own parents. If they are two grown people, say so with --analysis"))
+            out.append((k,f"{k}.{n} is one person, and {' and '.join(d.name(v) for v in sorted(rivals))} are both offered as that {role} of {d.name(i)}. If the doubt is only which baptism is theirs, use one profile for the {role}, claim it at the grade {k} earns, and put the doubt on that profile’s own parents. If they are two grown people, each needs a marriage, death or burial of their own, and --analysis in both claims"))
     for role,claims in held.items():
         for c in claims:
             cited=[(t['record'],t.get('entry')) for t in c.get('cites',[]) if t.get('evidence')!='negative']
@@ -153,10 +157,10 @@ def about(d,i):
         # A birth or baptism that names one parent and not this one.
         other=dict(father='mother',mother='father')[role]
         for k in sorted(d.R) if claims else []:
-            if d.R[k]['type'] not in CHRISTENED or d.answered(i,k,role):continue
+            if d.R[k]['type'] not in CHRISTENED:continue
             mine=[(kind,pa) for ch,kind,pa in d.said[k] if d.who[k].get(ch)==i]
-            if mine and {kind for kind,_ in mine}=={other}:
-                out.append((k,f"{k}, the {d.R[k]['type']} of {d.name(i)}, names a {other} and no {role}, and {claims[0]['id']} gives {d.name(claims[0]['value'])}. Say in that claim why the page is silent"))
+            if mine and {kind for kind,_ in mine}=={other} and (len(told(d,i,role,claims[0]['value']))<2 or not d.answered(i,k,role)):
+                out.append((k,f"{k}, the {d.R[k]['type']} of {d.name(i)}, names a {other} and no {role}, and {claims[0]['id']} gives {d.name(claims[0]['value'])}. Hold that at possible until two separate records name them, not counting family accounts, and say in the claim why {k} is silent"))
     alive=d.dated(i)
     seen=set()
     for c in d.holds(i,'father','mother','birth_date','baptism_date'):

@@ -48,7 +48,13 @@ class Points(unittest.TestCase):
         born=record('S0001','baptism','1840-05-01',('Ann Marsh','child'),('Una Marsh','mother'))
         wed=record('S0002','marriage','1862-01-01',('Ann Pitt','bride'),('Rob Pitt','father of bride'))
         ann=person('A:1','Ann Pitt',['S0001','S0002'],claim('father','A:4','probable','S0002.2'),claim('baptism_date','1840-05-01','probable','S0001.1'))
-        self.assertIn('names a mother and no father',look([born,wed],[ann,person('A:4','Rob Pitt',['S0002'])])[0])
+        rob=person('A:4','Rob Pitt',['S0002'])
+        self.assertIn('names a mother and no father',look([born,wed],[ann,rob])[0])
+        ann['claims'][0]['analysis']='S0001 is silent, and he raised her.'
+        self.assertIn('until two separate records',look([born,wed],[ann,rob])[0])
+        died=record('S0003','death','1890-01-01',('Ann Pitt','deceased'),('Rob Pitt','father of deceased'))
+        died['entries'][0]['near'],died['entries'][1]['near']='A:1','A:4'
+        self.assertEqual(look([born,wed,died],[ann,rob]),[])
     def test_a_child_who_was_buried(self):
         buried=record('S0002','burial','1844-01-01',('Ann Reedle','deceased'),('Tom Reedle','father of deceased'))
         wed=record('S0003','marriage','1862-01-01',('Ann Reedle','bride'))
