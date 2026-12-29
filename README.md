@@ -46,6 +46,7 @@ An agent checks out a question, works in its own draft, and saves all of it or n
 kin start Q012 --as claude                                  # check out a question
 kin file Q012 scan.jpg --type baptism --country ie …        # save a scan and what it says
 kin claim Q012 A:41 father A:45 --grade possible --cite S0376.2:primary:direct …
+kin claim Q012 A:41 residence "Port Example, Sampleland" --when 1851 …  # or event "Lost at sea" --when … --where …
 kin search Q012 --what … --scope … --result read_in_full …  # above all when nothing was found
 kin finish Q012 --status open --next "Read 1781."
 ```

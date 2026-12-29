@@ -9,8 +9,9 @@ from settings import COMPANIES, ROOTS
 
 GRADES=('proven','probable','possible','speculative','disproven','unreviewed')
 KIN=('father','mother','spouse')
+MANY=('residence','event')  # A person can have any number of these. Each has a date, so they never compete for one value.
 EVENTS=('birth','baptism','marriage','death','burial')
-FIELDS=KIN+tuple(e+s for e in EVENTS for s in ('_date','_place'))+('name','alias','spouse_name','occupation','identity')
+FIELDS=KIN+tuple(e+s for e in EVENTS for s in ('_date','_place'))+('name','alias','spouse_name','occupation','identity')+MANY
 TYPES=('birth','baptism','confirmation','marriage','death','burial','gravestone','census','directory','electoral','tax',
        'membership','passenger','military','naturalization','permit','court','probate','notarial','land','school','newspaper',
        'gazette','book','compiled','catalogue','map','photograph','chart','account')
@@ -68,7 +69,7 @@ NEED,MAY=True,False
 CITE=dict(record=(NEED,record_id),entry=(MAY,count),information=(MAY,one_of('primary','secondary','unknown')),
           evidence=(MAY,one_of('direct','indirect','negative')),expected=(MAY,text),coverage=(MAY,text))
 READING=dict(by=(NEED,text),date=(NEED,day),sha256=(NEED,sha),text=(NEED,text),agrees=(MAY,one_of('yes','no')),differs=(MAY,many(count,empty=True)),note=(MAY,text))
-CLAIM=dict(id=(NEED,text),field=(NEED,one_of(*FIELDS)),value=(NEED,text),said=(MAY,text),grade=(NEED,one_of(*GRADES)),label=(MAY,text),
+CLAIM=dict(id=(NEED,text),field=(NEED,one_of(*FIELDS)),value=(NEED,text),when=(MAY,when),where=(MAY,text),said=(MAY,text),grade=(NEED,one_of(*GRADES)),label=(MAY,text),
            cites=(MAY,many(CITE)),reason=(MAY,text),next=(MAY,text),search=(MAY,text),analysis=(MAY,text),resolution=(MAY,text),
            addresses=(MAY,many(text)),supersedes=(MAY,text),event_record=(MAY,record_id),open_conflicts=(MAY,many(text)),
            by=(MAY,many(text)),cleared=(MAY,flag))
@@ -198,6 +199,8 @@ def references(data):
                 need(c['value']!=k,here+' points a person to themselves')
                 need(c['value'][0]==k[0],f"{here} would join the two sides. {k} and {c['value']} stay apart")
             if c['field'].endswith('_date'):need(is_date(c['value']),f"{here} has an unreadable date, {c['value']}")
+            need(('when' in c)==(c['field'] in MANY),here+(' needs a date, with --when' if c['field'] in MANY else f" is a {c['field']}, which takes no --when"))
+            need('where' not in c or c['field']=='event',here+' has a place of its own, and only an event takes --where')
             known([c['event_record']] if 'event_record' in c else [],here,R,'record')
             for t in c.get('cites',[]):
                 known([t['record']],here,R,'record')
@@ -422,7 +425,7 @@ def graph(data,names=None):
                     if f.endswith('_place') and dated and x.get(slot)!=cites[0]:x[f+'_source']=cites[0]
                     else:x[slot]=cites[0]
                 continue
-            y={a:c[a] for a in ('id','field','value','grade','reason','next','search','analysis','resolution','addresses','supersedes','open_conflicts') if a in c}
+            y={a:c[a] for a in ('id','field','value','when','where','grade','reason','next','search','analysis','resolution','addresses','supersedes','open_conflicts') if a in c}
             y['person']=k
             if 'event_record' in c:y['event_source']=n(c['event_record'])
             y['citations']=[dict({a:b for a,b in t.items() if a not in ('record','entry')},source=n(t['record'])) for t in c.get('cites',[])]
@@ -569,7 +572,7 @@ create table scan(record text not null references record,name text not null,sha2
 create table entry(record text not null references record,n integer not null,name text not null,role text not null,near text) strict;
 create table person(id text primary key,side text not null,name text not null,birth text,birth_place text,death text,death_place text,
   father text,mother text,spouse text,recent integer not null,generation integer,path_strength text) strict;
-create table claim(id text primary key,person text not null references person,field text not null,value text not null,grade text not null,
+create table claim(id text primary key,person text not null references person,field text not null,value text not null,dated text,place text,grade text not null,
   reason text,next text,by text,ceiling text not null,held_by text not null) strict;
 create table citation(claim text not null references claim,record text not null references record,entry integer,information text,evidence text) strict;
 create table link(child text not null references person,role text not null,parent text not null references person,grade text not null,shown integer not null) strict;
@@ -605,7 +608,7 @@ def write_sqlite(data,db,dest):
     con.execute('pragma defer_foreign_keys=on')
     for k,p in P.items():
         for c in p.get('claims',[]):
-            add('claim',[[c['id'],k,c['field'],c['value'],c['grade'],c.get('reason'),c.get('next'),', '.join(c.get('by',[])) or None,*ceiling(c,R,k)]])
+            add('claim',[[c['id'],k,c['field'],c['value'],c.get('when'),c.get('where'),c['grade'],c.get('reason'),c.get('next'),', '.join(c.get('by',[])) or None,*ceiling(c,R,k)]])
             add('citation',([c['id'],t['record'],t.get('entry'),t.get('information'),t.get('evidence')] for t in c.get('cites',[])))
         add('note',([k,t['label'],t['text'],t.get('next')] for t in p.get('notes',[])))
     add('link',([a,role,b,grade,1] for (a,role),(b,grade) in links(db,recent).items()))

@@ -334,7 +334,7 @@ def cmd_show(k,a):
         graded={(c['field'],c['value']) for c in x.get('claims',[]) if c['grade']!='unreviewed'}
         for c in sorted(x.get('claims',[]),key=lambda c:(c['field'],-STRENGTH.get(c['grade'],0))):
             what=name(c['value']) if c['field'] in KIN+('identity',) else c.get('said',c['value'])
-            print(f"\n  {c['id']}  {c['field']}: {what}  [{c['grade']}{', imported as '+c['label'] if 'label' in c else ''}]")
+            print(f"\n  {c['id']}  {c['field']}: {what}{told(c)[len(c['field']+c['value'])+1:]}  [{c['grade']}{', imported as '+c['label'] if 'label' in c else ''}]")
             if c['grade']=='unreviewed' and (c['field'],c['value']) in graded:continue
             if not x.get('recent'):
                 top,why=ceiling(c,R,key)
@@ -740,6 +740,10 @@ def cmd_person(k,a):
         k.save(a.q,[p],f"{a.q} adds {p['id']}")
     print(p['id'])
 
+def told(c):
+    """A claim in a few words, with its date and place when it has its own."""
+    return f"{c['field']} {c['value']}"+(f", {said(c['when'])}" if 'when' in c else '')+(f", {c['where']}" if 'where' in c else '')
+
 def citation(v,a):
     m=re.fullmatch(r'(S\d{4})(?:\.(\d+))?:(primary|secondary|unknown):(direct|indirect|negative)',v)
     if not m:raise Problem(f'{v} should look like S0142.3:primary:direct')
@@ -757,16 +761,17 @@ def cmd_claim(k,a):
         if a.person not in data['people']:raise Problem(a.person+' does not exist')
         p=data['people'][a.person]
         claims=p.setdefault('claims',[])
-        same=[c for c in claims if c['field']==a.field and c['value']==a.value and c['grade']!='unreviewed']
+        same=[c for c in claims if (c['field'],c['value'],c.get('when'),c.get('where'))==(a.field,a.value,a.when,a.where) and c['grade']!='unreviewed']
         if a.revise:
             c=next((c for c in claims if c['id']==a.revise),None)
             if not c:raise Problem(f'{a.person} has no claim {a.revise}')
             if c['grade']=='unreviewed':raise Problem(f'{a.revise} is an imported statement and stays as it was. Leave out --revise to add a graded claim beside it')
-            if (c['field'],c['value'])!=(a.field,a.value):raise Problem(f"{a.revise} says {c['field']} {c['value']}. Add a new claim for a different answer")
+            if (c['field'],c['value'],c.get('when'),c.get('where'))!=(a.field,a.value,a.when or c.get('when'),a.where or c.get('where')):raise Problem(f"{a.revise} says {told(c)}. Add a new claim for a different answer")
         else:
             if same:raise Problem(f"{same[0]['id']} already says that. Change it with --revise {same[0]['id']}")
             numbers=[int(m[1]) for c in claims if (m:=re.search(r'/c(\d+)$',c['id']))]
-            c=dict(id=f'{a.person}/c{max(numbers,default=0)+1}',field=a.field,value=a.value)
+            c=dict(id=f'{a.person}/c{max(numbers,default=0)+1}',field=a.field,value=a.value,**{f:getattr(a,f) for f in ('when','where') if getattr(a,f)})
+            fit(dict(p,claims=[dict(c,grade=a.grade)]))
             claims.append(c)
         me=k.held()[a.q]['by']
         c.update(grade=a.grade,by=c.get('by',[])+[me]*(me not in c.get('by',[])))
@@ -785,7 +790,7 @@ def cmd_claim(k,a):
         if firm:raise Problem(c['id']+' '+'. It '.join(firm))
         k.verify(data)
         k.save(a.q,[p],f"{a.q} {c['id']} {a.field} {a.grade}")
-    print(f"{c['id']}  {a.field} {a.value}, {a.grade}")
+    print(f"{c['id']}  {told(c)}, {a.grade}")
     for m in missing:print('  Before finish: it '+m)
 
 def cmd_note(k,a):
@@ -1060,6 +1065,8 @@ def parser():
     p.add_argument('value')
     p.add_argument('--grade',required=True,choices=[g for g in GRADES if g!='unreviewed'])
     p.add_argument('--cite',action='append',metavar='S0142.3:primary:direct')
+    p.add_argument('--when',metavar='1851-03-30',help='The date of a residence or an event. Both need one')
+    p.add_argument('--where',metavar='PLACE',help='Where an event happened')
     p.add_argument('--revise',metavar='A:41/c2')
     for f in ('reason','next','search','analysis','resolution','supersedes','addresses','event-record','expected','coverage'):p.add_argument('--'+f)
     for x in ('file','person','claim'):sub.choices[x].add_argument('--clear',action='store_true',help='Historical, and may be exported')

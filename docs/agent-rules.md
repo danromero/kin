@@ -7,6 +7,7 @@ This folder holds one family’s research. `kin` keeps it. Read the research sta
 1. `kin next` lists open questions, most important first. `kin show ID` gives everything known about a person, record or question. `kin find` looks for a name or place before you add one.
 2. `kin start Q012 --as claude-two` checks a question out. The first word is your maker. The rest tells sessions apart. Nobody else can hold that question, or change a person or record you have changed, until you finish.
 3. `kin file` saves scans and names them. `person`, `claim`, `note`, `family` and `search` record what you found. Log every search, above all the ones that found nothing.
+   When a page shows where someone was living, or something that happened to them, add a dated `residence` or `event` claim. A fact left in a transcription can’t be found or shown on a page.
 4. Capture every useful page when you find it, before you read on. Pages whose origin is still unclear go in `inbox`, one folder per collection, with a `source.txt` giving the archive, a link to each page and the image numbers.
 5. `kin finish Q012 --status open --next "…"` saves all of it or none of it, and says what is missing. `kin drop` gives the question back.
 
