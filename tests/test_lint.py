@@ -89,6 +89,9 @@ class Points(unittest.TestCase):
         ann=person('A:1','Ann Reedle',['S0001'],claim('father','A:2','probable','S0001.2'),claim('baptism_date','1840-05-01','probable','S0001.1'))
         self.assertEqual(look([BORN],[ann,TOM],run=lint.missing),['S0001.3 names Una Marsh as mother of Ann Reedle (A:1), who has none on file. Claim it at the grade it deserves'])
 
+    def test_a_child_nobody_added(self):
+        self.assertIn('S0001.1 names Ann Reedle as a child of Tom Reedle (A:2)',look([dict(BORN,entries=[dict(e,**({'near':'A:2'} if e['n']==2 else {})) for e in BORN['entries']])],[TOM],run=lint.missing)[0])
+
 class Finishing(Home):
     def test_a_finish_waits_for_loose_ends(self):
         self.ok('start','Q001','--as','claude')

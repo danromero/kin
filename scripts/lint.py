@@ -184,6 +184,12 @@ def gaps(d,i):
         for child,kind,parent in d.said[k]:
             if kind!='parent' and d.who[k].get(child)==i and root_record(d.R,k)==k and not d.claims(i,kind):
                 out.append((k,f"{k}.{parent} names {d.entry[k][parent]['name']} as {kind} of {d.name(i)}, who has none on file. Claim it at the grade it deserves"))
+    # Every child of theirs, whoever the question was about.
+    for k in sorted(d.R):
+        if root_record(d.R,k)!=k or d.R[k].get('kind')=='authored':continue
+        for child,_,parent in d.said[k]:
+            if d.who[k].get(parent)==i and child not in d.who[k]:
+                out.append((k,f"{k}.{child} names {d.full(k,child)} as a child of {d.name(i)}, and nobody has said who that is. Add them with kin person and claim the parents. If they are on file, claim something about them from that entry"))
     # What the page is for: the day it records.
     for k in sorted(d.R):
         kind=d.R[k]['type']
