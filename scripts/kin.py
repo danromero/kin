@@ -334,7 +334,7 @@ def cmd_show(k,a):
         graded={(c['field'],c['value']) for c in x.get('claims',[]) if c['grade']!='unreviewed'}
         for c in sorted(x.get('claims',[]),key=lambda c:(c['field'],-STRENGTH.get(c['grade'],0))):
             what=name(c['value']) if c['field'] in KIN+('identity',) else c.get('said',c['value'])
-            print(f"\n  {c['id']}  {c['field']}: {what}  [{c['grade']}{', imported as '+c['label'] if 'label' in c else ''}]")
+            print(f"\n  {c['id']}  {c['field']}: {what}{told(c)[len(c['field']+c['value'])+1:]}  [{c['grade']}{', imported as '+c['label'] if 'label' in c else ''}]")
             if c['grade']=='unreviewed' and (c['field'],c['value']) in graded:continue
             if not x.get('recent'):
                 top,why=ceiling(c,R,key)
@@ -394,6 +394,71 @@ def cmd_tree(k,a):
         print(f"Side {side}: {len(rows)} direct ancestors. "+', '.join(f"{n} {'known to the family' if g=='family' else g}" for g,n in count.items() if n))
         for r in rows:
             if STRENGTH[r['path_strength']]>=floor:print(f"  {r['generation']:>2}  {r['name']} ({r['id']})  {r['birth'] or '?'} – {r['death'] or '?'}  {r['path_strength']}")
+
+def read_pages(k):
+    """The research as the pages read it."""
+    from family_view import start
+    from pages import Family
+    k.ready()
+    data=Store(k.main).load()
+    db,_=k.verify(data)
+    child=start(db,k.home/'workspace/family.json')
+    if not child:raise Problem('There is nobody to start from. Name them under sides in kin.json')
+    return Family(data,db,child)
+
+def cmd_page(k,a):
+    """Draw pages to look at or send to someone. Each is one file in out/pages."""
+    import pages,stories
+    f=read_pages(k)
+    told=k.home/'workspace/stories'
+    if a.id and a.what in (None,'picture'):raise Problem('An ID goes with tree, line or story')
+    if a.id and a.what in ('tree','line') and a.id not in f.people:raise Problem(f'{a.id} is not a person')
+    view=dict(title='The family',colors=pages.colors(f))
+    if a.what in (None,'picture'):view['picture']=pages.picture(f)
+    if a.what in (None,'tree'):view['tree']=pages.tree(f,a.id)
+    if a.what in (None,'line'):
+        view['line']=[pages.line(f,a.id,next((t for t,i in settings.REST['lines'].items() if i==a.id),None))] if a.id else pages.all_lines(f)
+        if view['line']==[None]:raise Problem(f'{a.id} is not on a line that leads to {f.start}')
+    if a.what in (None,'story'):
+        found=stories.find(f)
+        if a.id:
+            found=[s for s in found if s['id']==a.id]
+            if not found:raise Problem(f'There is no story {a.id}. See kin story')
+        view['stories']=[stories.page(f,s,told) for s in found]
+    if a.what and not view['stories' if a.what=='story' else a.what]:raise Problem('Nothing in the research makes a '+a.what+' yet')
+    view={x:v for x,v in view.items() if v or x=='colors'}
+    if a.what=='tree':view['title']=f.name(a.id or f.root)
+    if a.what in ('line','story') and a.id:view['title']=view['line' if a.what=='line' else 'stories'][0]['title']
+    dest=k.out/'pages'/((a.what or 'all')+('-'+a.id.replace(':','') if a.id else '')+'.html')
+    pages.write(view,dest)
+    print(dest)
+    if a.what!='picture':
+        named=[i for i in f.order if i in f.people and f.living(i)]
+        if named:print(f'It may name some of the {len(named)} living people in this tree. The picture alone names nobody.')
+    if a.what in (None,'picture') and any(f.land.values()):
+        print('Read as countries: '+', '.join(sorted({c for c in f.land.values() if c}))+'. If one is a town or a state, put it right under countries in kin.json')
+
+def cmd_story(k,a):
+    """List what the research holds, give a writer the facts for one, or check and save what they wrote."""
+    import stories
+    f=read_pages(k)
+    folder=k.home/'workspace/stories'
+    found=stories.find(f)
+    if not a.id:
+        for s in found:
+            _,why=stories.written(f,s,folder)
+            print(f"{s['id']}\n      {s['title']}. {s['why']}\n      {('Only a lead','Not proven','Supported')[s['l']]}. {why or 'Written'}")
+        print(f'\n{len(found)} found.'+(' See the facts with kin story ID, and the page with kin page story ID' if found else ''))
+        return
+    s=next((s for s in found if s['id']==a.id),None)
+    if not s:raise Problem(f'There is no story {a.id}. See kin story')
+    if not a.text:
+        print(json.dumps(stories.pack(f,s),ensure_ascii=False,indent=1))
+        return
+    if not a.agent or company(a.agent) not in COMPANIES.values():raise Problem('Say who wrote it: --as '+', '.join(COMPANIES))
+    try:draft=json.loads(value(a.text))
+    except ValueError as e:raise Problem(f'The story is not JSON: {e}')
+    print(stories.save(f,s,draft,folder,a.agent))
 
 def cmd_goal(k,a):
     from goal import places,report,score
@@ -752,6 +817,10 @@ def cmd_person(k,a):
         k.save(a.q,[p],f"{a.q} adds {p['id']}")
     print(p['id'])
 
+def told(c):
+    """A claim in a few words, with its date and place when it has its own."""
+    return f"{c['field']} {c['value']}"+(f", {said(c['when'])}" if 'when' in c else '')+(f", {c['where']}" if 'where' in c else '')
+
 def citation(v,a):
     m=re.fullmatch(r'(S\d{4})(?:\.(\d+))?:(primary|secondary|unknown):(direct|indirect|negative)',v)
     if not m:raise Problem(f'{v} should look like S0142.3:primary:direct')
@@ -769,16 +838,17 @@ def cmd_claim(k,a):
         if a.person not in data['people']:raise Problem(a.person+' does not exist')
         p=data['people'][a.person]
         claims=p.setdefault('claims',[])
-        same=[c for c in claims if c['field']==a.field and c['value']==a.value and c['grade']!='unreviewed']
+        same=[c for c in claims if (c['field'],c['value'],c.get('when'),c.get('where'))==(a.field,a.value,a.when,a.where) and c['grade']!='unreviewed']
         if a.revise:
             c=next((c for c in claims if c['id']==a.revise),None)
             if not c:raise Problem(f'{a.person} has no claim {a.revise}')
             if c['grade']=='unreviewed':raise Problem(f'{a.revise} is an imported statement and stays as it was. Leave out --revise to add a graded claim beside it')
-            if (c['field'],c['value'])!=(a.field,a.value):raise Problem(f"{a.revise} says {c['field']} {c['value']}. Add a new claim for a different answer")
+            if (c['field'],c['value'],c.get('when'),c.get('where'))!=(a.field,a.value,a.when or c.get('when'),a.where or c.get('where')):raise Problem(f"{a.revise} says {told(c)}. Add a new claim for a different answer")
         else:
             if same:raise Problem(f"{same[0]['id']} already says that. Change it with --revise {same[0]['id']}")
             numbers=[int(m[1]) for c in claims if (m:=re.search(r'/c(\d+)$',c['id']))]
-            c=dict(id=f'{a.person}/c{max(numbers,default=0)+1}',field=a.field,value=a.value)
+            c=dict(id=f'{a.person}/c{max(numbers,default=0)+1}',field=a.field,value=a.value,**{f:getattr(a,f) for f in ('when','where') if getattr(a,f)})
+            fit(dict(p,claims=[dict(c,grade=a.grade)]))
             claims.append(c)
         me=k.held()[a.q]['by']
         c.update(grade=a.grade,by=c.get('by',[])+[me]*(me not in c.get('by',[])))
@@ -797,7 +867,7 @@ def cmd_claim(k,a):
         if firm:raise Problem(c['id']+' '+'. It '.join(firm))
         k.verify(data)
         k.save(a.q,[p],f"{a.q} {c['id']} {a.field} {a.grade}")
-    print(f"{c['id']}  {a.field} {a.value}, {a.grade}")
+    print(f"{c['id']}  {told(c)}, {a.grade}")
     for m in missing:print('  Before finish: it '+m)
 
 def cmd_note(k,a):
@@ -1018,6 +1088,13 @@ def parser():
     p=add('tree',cmd_tree,'Direct ancestors, each only as strong as the weakest link below it')
     p.add_argument('--min',choices=ORDER,default='unreviewed')
     p.add_argument('--side')
+    p=add('page',cmd_page,'Draw the picture of where everyone came from, the tree, a line or the stories, to look at or to send')
+    p.add_argument('what',nargs='?',choices=('picture','tree','line','story'),help='Leave it out for one page with everything')
+    p.add_argument('id',nargs='?',help='Who the tree starts from, anyone on the line, or a story from kin story')
+    p=add('story',cmd_story,'Stories the research holds, such as two siblings who married two siblings')
+    p.add_argument('id',nargs='?',help='Give the facts a writer may use')
+    p.add_argument('--text',metavar='@story.json',help='What they wrote. It is saved only if every name, place, date and number is in the facts it cites')
+    p.add_argument('--as',dest='agent',help='Who wrote it')
     p=add('goal',cmd_goal,'The 32 great-great-grandparents: what each one rests on, and the next step')
     p.add_argument('--side',choices=settings.sides())
     p.add_argument('--score',action='store_true',help='Only the count')
@@ -1079,6 +1156,8 @@ def parser():
     p.add_argument('value')
     p.add_argument('--grade',required=True,choices=[g for g in GRADES if g!='unreviewed'])
     p.add_argument('--cite',action='append',metavar='S0142.3:primary:direct')
+    p.add_argument('--when',metavar='1851-03-30',help='The date of a residence or an event. Both need one')
+    p.add_argument('--where',metavar='PLACE',help='Where an event happened')
     p.add_argument('--revise',metavar='A:41/c2')
     for f in ('reason','next','search','analysis','resolution','supersedes','addresses','event-record','expected','coverage'):p.add_argument('--'+f)
     for x in ('file','person','claim'):sub.choices[x].add_argument('--clear',action='store_true',help='Historical, and may be exported')

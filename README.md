@@ -46,6 +46,7 @@ An agent checks out a question, works in its own draft, and saves all of it or n
 kin start Q012 --as claude                                  # check out a question
 kin file Q012 scan.jpg --type baptism --country ie …        # save a scan and what it says
 kin claim Q012 A:41 father A:45 --grade possible --cite S0376.2:primary:direct …
+kin claim Q012 A:41 residence "Port Example, Sampleland" --when 1851 …  # or event "Lost at sea" --when … --where …
 kin search Q012 --what … --scope … --result read_in_full …  # above all when nothing was found
 kin finish Q012 --status open --next "Read 1781."
 ```
@@ -57,6 +58,23 @@ kin finish Q012 --status open --next "Read 1781."
 
 The [research standard](docs/research-standard.md) explains the grades. `kin COMMAND --help` explains each command.
 
+## Pages to share
+
+```sh
+kin page                 # everything below, on one page
+kin page picture         # where everyone came from, with no names
+kin page tree A:41       # the ancestors of one person
+kin page line A:41       # one line, with its open questions
+kin story                # stories the research holds, such as two sisters who married two brothers
+kin page story ID
+```
+
+Each page is one file in `out/pages` that opens in any browser. A dot is a person and its color is the country they were born in. A full dot is supported, a half-lit dot is unproven and a ring is only a lead.
+
+Code finds the stories and draws every page, so the same research always gives the same page. A model is only needed to tell a story in prose. `kin story ID` prints the facts it may use, and `kin story ID --text @story.json --as claude` refuses the result if it names a person, place, date or number those facts don’t give, or calls something settled that isn’t. If a fact changes later, the page goes back to the plain facts until someone tells the story again.
+
+Pages with names can name living people. They leave out their dates and places.
+
 ## The family folder
 
 | Location | Purpose |
@@ -64,7 +82,7 @@ The [research standard](docs/research-standard.md) explains the grades. `kin COM
 | `kin/`, `scans/`, `drafts/` | The research. Written by `kin` only. |
 | `inbox/` | Downloads nobody has filed yet. |
 | `out/` | Rebuilt after each save: `kin.db`, `tree.html`, `family.ged` ([GEDCOM 7](https://gedcom.io/specifications/FamilySearchGEDCOMv7.html)) and reports. |
-| `workspace/` | Letters and notes. |
+| `workspace/` | Letters, notes and told stories. |
 | `kin.json` | Settings. |
 
 Back this folder up yourself. Its Git history is on the same disk, and the scans are not in it.
@@ -79,6 +97,9 @@ Back this folder up yourself. Its Git history is on the same disk, and the scans
 | `readers` | More agents or people, each with a company, such as `{"ann": "ann"}` |
 | `downloads` | A folder to check for archive images nobody has filed |
 | `reports` | `false` builds only the database |
+| `lines` | Lines by name, such as `{"The Sample line": "A:41"}`. Without it, the grandparents’ lines |
+| `countries` | The country for a town or state that ends a place, such as `{"Sampleshire": "Sampleland"}` |
+| `settlers` | Where to guess someone was born when their family had just crossed, such as `{"Newland": ["Oldland", 1700]}` |
 | `export` | Where `kin export` writes the part you marked as cleared |
 
 ## Privacy

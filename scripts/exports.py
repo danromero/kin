@@ -23,6 +23,12 @@ def direct(db,root):
     walk(root,False)
     return found
 
+def gedcom_date(when):
+    if not re.fullmatch(r'\d{4}(-\d\d(-\d\d)?)?',when):return None
+    parts=when.split('-')
+    if len(parts)>1:parts[1]=calendar.month_abbr[int(parts[1])].upper()
+    return ' '.join(reversed(parts))
+
 def gedcom(db):
     people=db['people']
     ids={k:f'@I{i}@' for i,k in enumerate(people,1)}
@@ -45,10 +51,7 @@ def gedcom(db):
         place=p.get(typ+'_place')
         if not (when or place):return
         out.append('1 '+tag)
-        if when and re.fullmatch(r'\d{4}(-\d\d(-\d\d)?)?',when):
-            parts=when.split('-')
-            if len(parts)>1:parts[1]=calendar.month_abbr[int(parts[1])].upper()
-            put(2,'DATE',' '.join(reversed(parts)))
+        if when and gedcom_date(when):put(2,'DATE',gedcom_date(when))
         elif when:put(2,'NOTE',when)
         put(2,'PLAC',place)
         if typ+'_source' in p:out.append('2 SOUR '+sid[p[typ+'_source']])
@@ -61,6 +64,16 @@ def gedcom(db):
         for k in ['birth_date_approx','death_date_approx','marriage_date_approx']:
             if k in p: put(1,'NOTE',k+' — '+p[k])
         for typ,tag in [('birth','BIRT'),('baptism','BAPM'),('death','DEAT'),('burial','BURI')]:event(tag,p,typ)
+        for tag,kept in (('RESI','residence'),('EVEN','event')):
+            for x in p.get(kept,[]):
+                if tag=='RESI':out.append('1 RESI')
+                else:
+                    put(1,tag,x['what'])
+                    put(2,'TYPE','Event')
+                exact=gedcom_date(x['when'])
+                put(2,'DATE',exact) if exact else put(2,'NOTE',x['when'])
+                put(2,'PLAC',x.get('where') if tag=='EVEN' else x['what'])
+                put(2,'NOTE',x['grade'])
         for note in p.get('research_notes',[]):
             if isinstance(note,dict):put(1,'NOTE',note.get('text'))
         for claim in db['claims']:

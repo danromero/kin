@@ -7,6 +7,7 @@ from kin_store import is_date
 
 GRADES={'proven','probable','possible','speculative','disproven'}
 KIN=('father','mother','spouse')
+MANY=('residence','event')
 ACCEPTED=('proven','probable')
 def need(test,why):
     if not test: raise ValueError(why)
@@ -174,7 +175,8 @@ def ingest(db,records,inventory,local):
         key,k,v=c['person'],c['field'],c['value']
         need(key in people and c['grade'] in GRADES,'invalid subject or confidence')
         need(k in KIN or k in ('birth_date','death_date','baptism_date','marriage_date','burial_date',
-             'birth_place','death_place','baptism_place','marriage_place','burial_place','occupation','alias','identity','name','spouse_name'),'unknown field')
+             'birth_place','death_place','baptism_place','marriage_place','burial_place','occupation','alias','identity','name','spouse_name')+MANY,'unknown field')
+        if k in MANY:need(is_date(c.get('when')),'invalid date')
         if k in ('name','spouse_name'):
             need(isinstance(v,str) and v.strip() and '\n' not in v,'invalid name')
         if k in KIN or k=='identity':
@@ -207,6 +209,9 @@ def build_claims(db,added):
         if k=='identity':
             check_proof(claims,None,withdrawn,rejected)
             continue
+        if k in MANY:
+            stand_together(p,k,claims)
+            continue
         imported=p.get(k)
         active,current=settle(claims,imported,withdrawn,rejected)
         check_proof(claims,current,withdrawn,rejected)
@@ -227,6 +232,20 @@ def build_claims(db,added):
                 if 'parent_note' in p:
                     p['prior_parent_note']=p.pop('parent_note')
         if k.endswith(('_date','_place')):cite_event(p,k,active,best,imported)
+
+def stand_together(p,k,claims):
+    """Homes and events add up. Each statement is judged against others that say the same thing of the same date."""
+    same=defaultdict(list)
+    for c in claims:same[c['value'],c['when'],c.get('where')].append(c)
+    for (what,when,where),group in same.items():
+        withdrawn,rejected=verdicts(group)
+        check_proof(group,what,withdrawn,rejected)
+        left=[c for c in group if c['grade']!='disproven' and c['id'] not in withdrawn]
+        if rejected or not left:continue
+        best=min(left,key=lambda c:(('proven','probable','possible','speculative').index(c['grade']),c['id']))
+        p.setdefault(k,[]).append(dict(what=what,when=when,**({'where':where} if where else {}),grade=best['grade'],claim=best['id']))
+        if best['grade'] in ACCEPTED:p['sources']=list(dict.fromkeys(p['sources']+[t['source'] for t in best['citations']]))
+    if k in p:p[k].sort(key=lambda x:(year(x['when']) or 0,x['when'],x['claim']))
 
 def cite_event(p,k,active,best,imported):
     for c in active:

@@ -131,6 +131,35 @@ class Working(Home):
         self.ok('claim','Q001','A:2','birth_date','1780~','--grade','probable','--cite',s+'.2:secondary:indirect','--reason','Age 22.','--next','Baptism.')
         self.ok('finish','Q001','--status','parked','--next','Wait.')
         self.assertIn('c. 1780',self.ok('sql',"select birth from person where id='A:2'"))
+    def test_homes_and_events_add_up(self):
+        self.ok('start','Q001','--as','claude')
+        s=self.file()
+        rest=('--grade','possible','--cite',s+'.2:primary:direct','--reason','The page says so.','--next','Read the roll.')
+        self.no('needs a date','claim','Q001','A:2','residence','Bally Test',*rest)
+        self.no('takes no --when','claim','Q001','A:2','occupation','Smith','--when','1804',*rest)
+        self.no('only an event','claim','Q001','A:2','residence','Bally Test','--when','1804','--where','Elsewhere',*rest)
+        self.no('needs a date such as','claim','Q001','A:2','residence','Bally Test','--when','spring',*rest)
+        self.ok('claim','Q001','A:2','residence','Bally Test','--when','1804',*rest)
+        self.no('already says that','claim','Q001','A:2','residence','Bally Test','--when','1804',*rest)
+        self.ok('claim','Q001','A:2','residence','Bally Test','--when','1810',*rest)
+        self.ok('claim','Q001','A:2','residence','Port Example','--when','1807~',*rest)
+        self.assertIn('Lost his boat, 1809, Port Example',self.ok('claim','Q001','A:2','event','Lost his boat','--when','1809','--where','Port Example',*rest))
+        self.ok('claim','Q001','A:2','event','Lost his boat','--revise','A:2/c4',*rest)
+        self.assertIn('Lost his boat, 1809, Port Example',self.ok('show','A:2','--draft','Q001'))
+        self.ok('finish','Q001','--status','open','--next','Read the roll.')
+        self.assertEqual(self.ok('sql',"select value,dated from claim where field='residence' order by dated").split('\n')[1:4],['Bally Test\t1804','Port Example\t1807~','Bally Test\t1810'])
+        db,_=self.k.verify(self.main_store())
+        self.assertEqual([x['when'] for x in db['people']['A:2']['residence']],['1804','1807~','1810'])
+        from exports import gedcom
+        made=gedcom(db)
+        self.assertIn('1 EVEN Lost his boat\n2 TYPE Event\n2 DATE 1809\n2 PLAC Port Example',made)
+        self.assertIn('1 RESI\n2 DATE 1804\n2 PLAC Bally Test',made)
+    def test_a_home_ruled_out_does_not_stand(self):
+        from tree import stand_together
+        claim=lambda i,grade,when='1804',**more:dict(id=i,person='A:2',field='residence',value='Bally Test',when=when,grade=grade,citations=[],**more)
+        p=dict(sources=[])
+        stand_together(p,'residence',[claim('a','possible'),claim('b','disproven'),claim('c','possible','1805')])
+        self.assertEqual([x['when'] for x in p['residence']],['1805'])
 
     def test_an_entry_can_be_put_right_until_it_is_saved(self):
         self.ok('start','Q001','--as','claude')
@@ -542,6 +571,14 @@ class Folder(unittest.TestCase):
         self.assertIn('checked',self.ok('queue'))
         self.assertIn('Quillfeather',(self.home/'out/tree.html').read_text())
         self.assertIn('L001',self.ok('requests'))
+        self.assertIn('all.html',self.ok('page'))
+        self.assertNotIn('Quillfeather',(self.ok('page','picture'),(self.home/'out/pages/picture.html').read_text())[1])
+        self.ok('page','line','A:6')
+        self.assertIn('The Quillfeather line',(self.home/'out/pages/line-A6.html').read_text())
+        self.no('not a person','page','tree','A:99')
+        self.no('Nothing in the research','page','story')
+        self.assertIn('0 found',self.ok('story'))
+        self.no('no story','story','pairs-A1')
         self.ok('export')
     def test_the_family_stays_out_of_the_code_folder(self):
         self.home=kin.ROOT/'family'
