@@ -38,6 +38,10 @@ class Kinship:
         if self.one(a)==self.one(b):return None
         both=[(min(self.parents[a][x][1],self.parents[b][x][1]),x) for x in self.parents[a] if x in self.parents[b]]
         return max(both,default=None)
+    def half(self,a,b):
+        """True when the other parent of each is on file and they are different people."""
+        def of(k,role):return {self.one(v) for v,(r,_) in self.parents[k].items() if r==role}
+        return any(of(a,r) and of(b,r) and not of(a,r)&of(b,r) for r in ('father','mother'))
     def above(self,k,most=12):
         """Every ancestor, with the shortest way up to each."""
         out,wait={k:[k]},[k]
@@ -75,10 +79,13 @@ def pairs(f,kin):
             told=[z for one,other in ((a,b),(x,y)) for i in (one,other) for z in f.facts(i) if not (wed(z) and i==other and any(map(wed,f.facts(one))))]
             couple=lambda i:next((' and '.join(f.name(z) for z in sorted(p,key=lambda z:z!=i)) for p in kin.couples if i in p),f.name(i))
             one,two=together([role_word(f,a),role_word(f,x)]),together([role_word(f,b),role_word(f,y)])
+            halves=[kin.half(a,x),kin.half(b,y)]
+            one,two=[('half-' if h else '')+w for h,w in zip(halves,(one,two))]
+            all_four='Children of the two marriages share all four grandparents, not two.' if top[0]==2==low[0] else 'If both pairs were siblings, children of the two marriages share all four grandparents, not two.'
             fig=dict(type='pairs',alt=f'{f.name(a)} and {f.name(x)} joined by marriage to {f.name(b)} and {f.name(y)}',top=dict(n=couple(top[1]),c=f.country(top[1])),bottom=dict(n=couple(low[1]),c=f.country(low[1])),
                      left=dict(a=f.name(a),b=f.name(b),la=links[0]['l'],lb=links[2]['l']),right=dict(a=f.name(x),b=f.name(y),la=links[1]['l'],lb=links[3]['l']))
             yield dict(id='pairs-'+key(a,b,x,y),kind='pairs',title=f'Two {one} married two {two}',why=f'{f.name(a)} and {f.name(b)}, {f.name(x)} and {f.name(y)}',
-                       lede='Children of the two marriages share all four grandparents, not two.' if top[0]==2==low[0] else 'If both pairs were siblings, children of the two marriages share all four grandparents, not two.',
+                       lede=f'Children of the two marriages are related on both sides, and share {"two" if all(halves) else "three"} grandparents.' if any(halves) else all_four,
                        people=[a,b,x,y],need=links,facts=links+told,fig=fig)
 
 def loops(f,kin):

@@ -108,6 +108,11 @@ class Stories(Base):
         self.assertEqual(set(s['people']),{'A:2','A:3','A:8','A:9'})
         self.assertEqual((s['l'],s['near']),(2,True))
         self.assertEqual(self.one(family('possible'),'pairs')['l'],1)
+    def test_half_siblings_are_not_called_siblings(self):
+        f=family(extra=[('A:9',dict(field='mother',value='A:21',grade='probable',cites=CITE,reason='.',next='.'))])
+        s=self.one(f,'pairs')
+        self.assertIn('half-',s['title'])
+        self.assertIn('three grandparents',s['lede'])
     def test_siblings_who_scattered(self):
         s=self.one(family(),'scatter')
         self.assertEqual([(w['n'],w['c']) for w in s['fig']['who']],[('Finch Tarnwick','Lost with the ship Marigold'),('Lark Tarnwick','Thirdland')])
