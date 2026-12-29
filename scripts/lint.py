@@ -123,9 +123,10 @@ def about(d,i):
             known=d.claims(i,kind)
             stated=d.entry[k][parent]['name']
             surnames={slug(x).split('-')[-1] for x in d.names[i]+[d.full(k,child)]} if kind=='mother' else set()
-            if not known or any(c['value']==d.who[k].get(parent) or any(same_parent(stated,x,surnames) for x in d.names[c['value']]) for c in known):continue
+            if any(c['value']==d.who[k].get(parent) or any(same_parent(stated,x,surnames) for x in d.names[c['value']]) for c in known):continue
             if k!=root and any(ch and d.who[root].get(ch)==i for ch,kd,_ in d.said[root] if kd==kind):continue  # A copy that misreads a page already used.
             if d.answered(i,k,kind):continue
+            if not known:continue  # See gaps.
             out.append((k,f"{k}.{parent} names {stated} as {kind} of {d.name(i)}, who has {d.name(known[0]['value'])}. Judge that too: claim it as possible or disproven, or say in the {kind} claim why {k} does not count"))
     for role,claims in held.items():
         for c in claims:
@@ -174,6 +175,21 @@ def about(d,i):
               for ch,_,_ in d.said[k] if r['type'] in CHRISTENED and d.who[k].get(ch) in (None,i) and any(alike(d.full(k,ch),x) for x in d.names[i])]
         same=sorted({root_record(d.R,k) for k in same})
         if same:out.append((None,f"{d.name(i)} has no parents on file, and {', '.join(same)} {'baptize someone' if len(same)>1 else 'baptizes someone'} of that name. Claim the parents each one gives as possible, so the choice shows, or disproven"))
+    return out+[(None,x) for x in order(d,i)]
+
+def gaps(d,i):
+    """Plain facts on a page about this person that nobody has entered."""
+    out=[]
+    for k in sorted(d.R):
+        for child,kind,parent in d.said[k]:
+            if kind!='parent' and d.who[k].get(child)==i and root_record(d.R,k)==k and not d.claims(i,kind):
+                out.append((k,f"{k}.{parent} names {d.entry[k][parent]['name']} as {kind} of {d.name(i)}, who has none on file. Claim it at the grade it deserves"))
+    # What the page is for: the day it records.
+    for k in sorted(d.R):
+        kind=d.R[k]['type']
+        if kind not in ('birth','baptism','marriage','death','burial') or 'date' not in d.R[k] or d.claims(i,kind+'_date'):continue
+        if any(w==i and re.match(LEAD+(r"(?:groom|bride)\b(?!['’])" if kind=='marriage' else r"(?:child|deceased|buried)\b(?!['’])"),d.entry[k][n]['role'].casefold()) for n,w in d.who[k].items() if n in d.entry[k]):
+            out.append((k,f"{k} is the {kind} of {d.name(i)}, who has no {kind} date. Claim it"))
     # A wedding belongs to both of them.
     for c in d.holds(i,'marriage_date'):
         for t in c.get('cites',[]):
@@ -181,9 +197,9 @@ def about(d,i):
             pair={w:n for n,w in d.who[k].items() if n in d.entry[k] and re.match(LEAD+r"(?:groom|bride)\b(?!['’])",d.entry[k][n]['role'].casefold())}
             if d.R[k]['type']!='marriage' or i not in pair:continue
             for other in set(pair)-{i}:
-                lacks=[f.replace('_',' ') for f in ('marriage_date','marriage_place','spouse') if d.claims(i,f) and not d.claims(other,f)]
+                lacks=[f.replace('_',' ') for f in ('marriage_place','spouse') if d.claims(i,f) and not d.claims(other,f)]
                 if lacks:out.append((k,f"{k} is the marriage of {d.name(i)} and {d.name(other)}. Give {d.name(other)} the {' and '.join(lacks)} as well"))
-    return out+[(None,x) for x in order(d,i)]
+    return out
 
 def order(d,i):
     """Dates that cannot all be true."""
@@ -210,5 +226,10 @@ def unsettled(d,people):
 
 def points(data,people=None):
     """Every loose end, or those of some people. Nobody recent is looked at, because their claims are the family's word."""
+    return listed(data,people,about)
+
+def missing(data,people=None):return listed(data,people,gaps)
+
+def listed(data,people,look):
     d=Desk(data)
-    return [(i,k,why) for i in sorted(people if people is not None else d.P) if i in d.P and not d.P[i].get('recent') for k,why in dict.fromkeys(about(d,i))]
+    return [(i,k,why) for i in sorted(people if people is not None else d.P) if i in d.P and not d.P[i].get('recent') for k,why in dict.fromkeys(look(d,i))]

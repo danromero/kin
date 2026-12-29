@@ -612,7 +612,7 @@ def cmd_lint(k,a):
         data,before=k.draft(a.q,look=True).load(),Store(k.main).load()
         who={i for i,p in data['people'].items() if p.get('claims')!=before['people'].get(i,{}).get('claims')}
     else:data,who=Store(k.main).load(),None
-    found=lint.points(data,who)
+    found=lint.points(data,who)+lint.missing(data,who)
     for _,_,why in found:print('- '+why)
     print(f"{len(found)} loose end{'s'*(len(found)!=1)}")
 
@@ -982,6 +982,7 @@ def cmd_finish(k,a):
             import lint
             touched={i for i,p in data['people'].items() if p.get('claims')!=before['people'].get(i,{}).get('claims')}
             bad=[w for _,_,w in lint.points(data,touched)]
+            if not a.leave_gaps:bad+=[w+', or leave it with --leave-gaps' for _,_,w in lint.missing(data,touched)]
             if a.status=='settled':bad+=[w+'. Finish as open or parked' for w in lint.unsettled(lint.Desk(data),touched)]
         if bad:raise Problem('Nothing was saved. Fix these first:\n'+'\n'.join('  '+b for b in bad))
         k.verify(data)
@@ -1194,6 +1195,7 @@ def parser():
     p.add_argument('q',metavar='Q012')
     p.add_argument('--status',required=True,choices=STATUSES)
     p.add_argument('--next')
+    p.add_argument('--leave-gaps',action='store_true',help='Save even though a page gives a date, spouse or parent nobody has entered. kin lint still lists them')
     p.add_argument('--scope',help='For a settled family: what was read to be sure of the children')
     p=add('drop',cmd_drop,'Give a question back without saving')
     p.add_argument('q',metavar='Q012')

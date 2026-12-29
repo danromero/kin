@@ -10,9 +10,9 @@ def claim(field,value,grade,*cites,**more):
     return dict(dict(field=field,value=value,grade=grade,cites=[dict(record=c.split('.')[0],entry=int(c.split('.')[1]),information='primary',evidence='direct') for c in cites],reason='It says so.'),**more)
 def person(key,name,records,*claims,**more):
     return dict(dict(id=key,name=name,records=records,claims=[dict(c,id=f'{key}/c{n}') for n,c in enumerate(claims,1)]),**more)
-def look(records,people,who=None):
+def look(records,people,who=None,run=lint.points):
     data=dict(records={r['id']:r for r in records},people={p['id']:p for p in people})
-    return [why for _,_,why in lint.points(data,who)]
+    return [why for _,_,why in run(data,who)]
 
 BORN=record('S0001','baptism','1840-05-01',('Ann','child'),('Tom Reedle','father, cooper'),('Una Marsh','mother, his wife'),('Kit Bole','sponsor'))
 TOM,UNA=person('A:2','Tom Reedle',['S0001']),person('A:3','Una Marsh',['S0001'])
@@ -82,7 +82,12 @@ class Points(unittest.TestCase):
         wed=record('S0001','marriage','1862-01-01',('Tom Reedle','groom'),('Una Marsh','bride'),('Rob Marsh','bride’s father'))
         tom=person('A:2','Tom Reedle',['S0001'],claim('marriage_date','1862-01-01','probable','S0001.1'),claim('spouse','A:3','probable','S0001.2'))
         una=person('A:3','Una Marsh',['S0001'],claim('occupation','weaver','probable','S0001.2'))
-        self.assertIn('Give Una Marsh (A:3) the marriage date and spouse',look([wed],[tom,una])[0])
+        self.assertIn('Give Una Marsh (A:3) the spouse',' '.join(look([wed],[tom,una],run=lint.missing)))
+        self.assertIn('Una Marsh (A:3), who has no marriage date',' '.join(look([wed],[tom,una],run=lint.missing)))
+
+    def test_a_parent_nobody_entered(self):
+        ann=person('A:1','Ann Reedle',['S0001'],claim('father','A:2','probable','S0001.2'),claim('baptism_date','1840-05-01','probable','S0001.1'))
+        self.assertEqual(look([BORN],[ann,TOM],run=lint.missing),['S0001.3 names Una Marsh as mother of Ann Reedle (A:1), who has none on file. Claim it at the grade it deserves'])
 
 class Finishing(Home):
     def test_a_finish_waits_for_loose_ends(self):
@@ -91,7 +96,8 @@ class Finishing(Home):
         said=self.ok('claim','Q001','A:1','father','A:3','--grade','possible','--cite',s+'.2:primary:direct','--reason','A guess.','--next','Read on.')
         self.no('is only possible','finish','Q001','--status','settled')
         self.assertIn('loose end',self.ok('lint','Q001'))
-        self.ok('finish','Q001','--status','open','--next','Read on.')
+        self.no('has no baptism date','finish','Q001','--status','open','--next','Read on.')
+        self.ok('finish','Q001','--status','open','--next','Read on.','--leave-gaps')
 
 del Home
 if __name__=='__main__':unittest.main()

@@ -94,7 +94,7 @@ class Working(Home):
         self.ok(*self.link(s))
         self.assertNotIn(s,self.main_store()['records'])
         self.ok('search','Q001','--what','Is there a second Ann?','--scope','Bally Test 1800–1805, every page','--result','read_in_full','--note','No other Ann.')
-        self.ok('finish','Q001','--status','open','--next','Read the marriage.')
+        self.ok('finish','Q001','--leave-gaps','--status','open','--next','Read the marriage.')
         data=self.main_store()
         self.assertEqual(data['people']['A:1']['claims'][1]['by'],['claude'])
         self.assertEqual(data['records'][s]['scans'][0]['name'],'ie/1804-05-06_bally-test_baptism_test-ann_S0002_p1.jpg')
@@ -220,7 +220,7 @@ class Refusing(Home):
         self.no('compared and agree','finish','Q001','--status','open','--next','More.')
         self.no('settled','read',s,'--as','codex','--agrees','yes')
         self.ok('read',s,'--as','codex','--agrees','yes','--note','Tom on the enlarged scan.')
-        self.ok('finish','Q001','--status','open','--next','More.')
+        self.ok('finish','Q001','--leave-gaps','--status','open','--next','More.')
     def test_a_compiled_account_alone_is_possible_at_most(self):
         s=self.ok('file','Q001',self.scan(),'--type','book','--country','ie','--title','A family history','--entry','Ann; child; A:1',*[x if x!='original' else 'authored' for x in FULL]).split()[0]
         born=('claim','Q001','A:1','birth_date','1801-02-03','--cite',s+'.1:secondary:direct','--reason','x','--next','y')
@@ -262,7 +262,7 @@ class Refusing(Home):
         s=self.file()
         self.ok(*self.link(s))
         self.ok('read',s,'--as','claude','--text','Tom')
-        self.ok('finish','Q001','--status','open','--next','More.')
+        self.ok('finish','Q001','--leave-gaps','--status','open','--next','More.')
         self.ok('start','Q001','--as','codex')
         self.assertIn('another company',self.ok(*self.link(s,'--revise','A:1/c1',grade='probable')))
     def test_only_questions_are_started(self):
@@ -340,7 +340,7 @@ class Refusing(Home):
         self.ok('read',s,'--as','codex','--agrees','yes')
         self.assertIn('stage: checked',self.ok('show',s,'--draft','Q001'))
         self.assertIn('can carry: probable, and no higher because rests on one record',top())
-        self.ok('finish','Q001','--status','open','--next','More.')
+        self.ok('finish','Q001','--leave-gaps','--status','open','--next','More.')
         self.assertIn('A:1/c1',self.ok('queue','raise'))
         self.assertIn('checked',self.ok('sql',f"select stage from record where id='{s}'"))
         self.assertIn('probable',self.ok('sql',"select ceiling from claim where id='A:1/c1'"))
