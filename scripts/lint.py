@@ -128,6 +128,15 @@ def about(d,i):
             if d.answered(i,k,kind):continue
             if not known:continue  # See gaps.
             out.append((k,f"{k}.{parent} names {stated} as {kind} of {d.name(i)}, who has {d.name(known[0]['value'])}. Judge that too: claim it as possible or disproven, or say in the {kind} claim why {k} does not count"))
+    # One entry is one person, even when nobody knows where they came from.
+    for role in held:
+        by=defaultdict(dict)
+        for c in d.claims(i,role):
+            for t in c.get('cites',[]):
+                if c['grade'] in ('possible','speculative') and 'entry' in t and t.get('evidence')!='negative' and 'analysis' not in c:by[t['record'],t['entry']][c['value']]=c
+        for (k,n),rivals in sorted(by.items()):
+            if held[role] or len(rivals)<2 or n not in d.entry[k] or not all(first(d.P[v]['name'])==first(d.entry[k][n]['name']) for v in rivals):continue
+            out.append((k,f"{k}.{n} is one person, and {' and '.join(d.name(v) for v in sorted(rivals))} are both offered as that {role} of {d.name(i)}. If the doubt is only which baptism is theirs, use one profile for the {role}, claim it at the grade {k} earns, and put the doubt on that profile’s own parents. If they are two grown people, say so with --analysis"))
     for role,claims in held.items():
         for c in claims:
             cited=[(t['record'],t.get('entry')) for t in c.get('cites',[]) if t.get('evidence')!='negative']
@@ -174,7 +183,7 @@ def about(d,i):
         same=[k for k,r in sorted(d.R.items()) if k in recs or r['type'] in CHRISTENED and (y:=year(r.get('date'))) and 14<=alive[0]-y<=60
               for ch,_,_ in d.said[k] if r['type'] in CHRISTENED and d.who[k].get(ch) in (None,i) and any(alike(d.full(k,ch),x) for x in d.names[i])]
         same=sorted({root_record(d.R,k) for k in same})
-        if same:out.append((None,f"{d.name(i)} has no parents on file, and {', '.join(same)} {'baptize someone' if len(same)>1 else 'baptizes someone'} of that name. Claim the parents each one gives as possible, so the choice shows, or disproven"))
+        if same:out.append((None,f"{d.name(i)} has no parents on file, and {', '.join(same)} {'baptize someone' if len(same)>1 else 'baptizes someone'} of that name. If one of them may be the same person, claim on {i} the parents each one gives, as possible, so the choice shows. Do not make a profile for each baptism"))
     return out+[(None,x) for x in order(d,i)]
 
 def gaps(d,i):
@@ -188,7 +197,8 @@ def gaps(d,i):
     for k in sorted(d.R):
         if root_record(d.R,k)!=k or d.R[k].get('kind')=='authored':continue
         for child,_,parent in d.said[k]:
-            if d.who[k].get(parent)==i and child not in d.who[k]:
+            # Someone of that name on file may be the child. That is a question of identity, which about raises.
+            if d.who[k].get(parent)==i and child not in d.who[k] and not any(alike(d.full(k,child),x) for names in d.names.values() for x in names):
                 out.append((k,f"{k}.{child} names {d.full(k,child)} as a child of {d.name(i)}, and nobody has said who that is. Add them with kin person and claim the parents. If they are on file, claim something about them from that entry"))
     # What the page is for: the day it records.
     for k in sorted(d.R):

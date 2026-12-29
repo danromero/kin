@@ -92,6 +92,13 @@ class Points(unittest.TestCase):
     def test_a_child_nobody_added(self):
         self.assertIn('S0001.1 names Ann Reedle as a child of Tom Reedle (A:2)',look([dict(BORN,entries=[dict(e,**({'near':'A:2'} if e['n']==2 else {})) for e in BORN['entries']])],[TOM],run=lint.missing)[0])
 
+    def test_one_entry_is_one_person(self):
+        two=[person('A:3','Una Marsh',['S0001']),person('A:4','Una Marsh, baptized 1810',['S0001'])]
+        ann=person('A:1','Ann Reedle',['S0001'],claim('mother','A:3','possible','S0001.3'),claim('mother','A:4','possible','S0001.3'))
+        self.assertIn('S0001.3 is one person',look([BORN],[ann,*two])[0])
+        ann['claims'][0]['grade']='probable'
+        self.assertEqual(look([BORN],[ann,*two]),[])
+
 class Finishing(Home):
     def test_a_finish_waits_for_loose_ends(self):
         self.ok('start','Q001','--as','claude')

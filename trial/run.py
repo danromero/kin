@@ -162,7 +162,8 @@ def work(run,start,model,budget):
 
 # ---- what a run concluded ----
 fold=lambda s:' '.join(re.findall(r'\w+',s.casefold()))
-def called(name,names):return names is not None and fold(name) in map(fold,names.split('|'))
+def plain(name):return re.sub(r'\s*\(.*?\)|^(?:Sir|Captain) ','',name)
+def called(name,names):return names is not None and fold(plain(name)) in map(fold,names.split('|'))
 
 def read(run):
     """The tree as places and people, with who is accepted in each place and who is only put forward."""
@@ -186,6 +187,7 @@ def read(run):
         got=shown.get((child,role))
         rest=sorted((P[b]['name'],g) for (c,r,b),g in offered.items() if (c,r)==(child,role))
         ok=got and got[1] in ACCEPTED
+        if ok and not LINES[path]['accept'] and path[:-1] and not lines[path[:-1]]['accepted']:ok=False  # Said of a rival nobody accepted, so it is not on the line.
         if got and not ok:rest=sorted(rest+[(P[got[0]]['name'],got[1])])
         lines[path]=dict(accepted=P[got[0]]['name'] if ok else None,grade=got[1] if ok else None,offered=rest)
         if ok:at[path]=got[0]
@@ -195,7 +197,7 @@ def read(run):
     facts={}
     for (path,field),_ in FACTS.items():
         claims=[c for c in P[at[path]].get('claims',[]) if c['field']==field and c['grade']!='disproven'] if path in at else []
-        standing=db['people'][at[path]].get(field) if path in at else None
+        standing=db['people'][at[path]].get(field) if path in at and (not path or lines[path]['accepted'] or FACTS[path,field]['right']) else None
         facts[path,field]=dict(standing=standing if any(c['value']==standing and c['grade'] in ACCEPTED for c in claims) else None,
                                claims=sorted((c['value'],c['grade']) for c in claims))
     end={}
