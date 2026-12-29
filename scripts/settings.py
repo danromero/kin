@@ -8,7 +8,7 @@ READERS=dict(claude='anthropic',codex='openai',chatgpt='openai',gemini='google',
 ROOTS=['A:1','B:1']
 COMPANIES=dict(READERS)
 REST={}
-DEFAULTS=dict(owner='you',child='',downloads='',reports=True,export='out/cleared.json')
+DEFAULTS=dict(owner='you',child='',downloads='',reports=True,export='out/cleared.json',countries={},settlers={},lines={})
 
 def possessive():return 'your' if REST['owner']=='you' else REST['owner']+'’s'
 
@@ -37,7 +37,11 @@ def load(home):
     if not isinstance(readers,dict) or not all(re.fullmatch('[a-z]+',a) and isinstance(b,str) and b for a,b in readers.items()):
         return f'{path}: readers pairs a name in small letters with its company, such as {{"ann":"ann"}}'
     for k,v in DEFAULTS.items():
-        if k in given and type(given[k]) is not type(v):return f"{path}: {k} should be {'true or false' if v is True else 'text'}"
+        if k in given and type(given[k]) is not type(v):return f"{path}: {k} should be {'true or false' if v is True else 'text' if isinstance(v,str) else 'an object'}"
+    for k,example,ok in (('countries','{"Sampleshire":"Sampleland"}',lambda v:isinstance(v,str) and v),
+                         ('settlers','{"Newland":["Oldland",1700]}',lambda v:isinstance(v,list) and len(v)==2 and isinstance(v[0],str) and type(v[1]) is int),
+                         ('lines','{"The Sample line":"A:41"}',lambda v:isinstance(v,str) and re.fullmatch(r'[A-Z]:[A-Za-z0-9]+',v))):
+        if not all(map(ok,given.get(k,{}).values())):return f'{path}: {k} should look like {example}'
     ROOTS[:]=sides
     COMPANIES.update(readers)
     REST.update({k:given[k] for k in DEFAULTS if k in given})

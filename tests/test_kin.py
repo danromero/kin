@@ -571,6 +571,14 @@ class Folder(unittest.TestCase):
         self.assertIn('checked',self.ok('queue'))
         self.assertIn('Quillfeather',(self.home/'out/tree.html').read_text())
         self.assertIn('L001',self.ok('requests'))
+        self.assertIn('all.html',self.ok('page'))
+        self.assertNotIn('Quillfeather',(self.ok('page','picture'),(self.home/'out/pages/picture.html').read_text())[1])
+        self.ok('page','line','A:6')
+        self.assertIn('The Quillfeather line',(self.home/'out/pages/line-A6.html').read_text())
+        self.no('not a person','page','tree','A:99')
+        self.no('Nothing in the research','page','story')
+        self.assertIn('0 found',self.ok('story'))
+        self.no('no story','story','pairs-A1')
         self.ok('export')
     def test_the_family_stays_out_of_the_code_folder(self):
         self.home=kin.ROOT/'family'

@@ -11,6 +11,8 @@ This folder holds one family’s research. `kin` keeps it. Read the research sta
 4. Capture every useful page when you find it, before you read on. Pages whose origin is still unclear go in `inbox`, one folder per collection, with a `source.txt` giving the archive, a link to each page and the image numbers.
 5. `kin finish Q012 --status open --next "…"` saves all of it or none of it, and says what is missing. `kin drop` gives the question back.
 
+`kin story` lists stories the research holds. To tell one, read `kin story ID`, use only those facts, and save it with `kin story ID --text @story.json --as NAME`. Don’t work around a refusal. File the missing fact first, or leave it out.
+
 Track every letter, form and paid lookup with `kin request`. It records and never sends.
 
 - Preserve wording, translations, negatives, rival identities and every child. Cite the named entry, such as S0142.3, for a parent link.
