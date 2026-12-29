@@ -21,9 +21,11 @@ class Kinship:
         for k,others in f.same.items():
             for v in others:top[find(k)]=find(v)
         self.one=find
+        self.out=defaultdict(set)  # Parents ruled out. Someone ruled out for one child and accepted for another makes them half-siblings.
         for k in f.people:
             for role in ('father','mother'):
                 ruled={c['value'] for c in f.claims.get((k,role),[]) if c['grade']=='disproven'}
+                self.out[k,role]={find(v) for v in ruled}
                 found={c['value']:LEVEL[c['grade']] for c in f.claims.get((k,role),[]) if c['value'] not in ruled}
                 if role in f.up.get(k,{}):found[f.up[k][role][0]]=f.up[k][role][1]
                 for v,l in found.items():
@@ -38,10 +40,12 @@ class Kinship:
         if self.one(a)==self.one(b):return None
         both=[(min(self.parents[a][x][1],self.parents[b][x][1]),x) for x in self.parents[a] if x in self.parents[b]]
         return max(both,default=None)
-    def half(self,a,b):
-        """True when the other parent of each is on file and they are different people."""
+    def bond(self,a,b):
+        """Whether two children of one parent are known to share the other too: full, half, or part when the research can't say."""
         def of(k,role):return {self.one(v) for v,(r,_) in self.parents[k].items() if r==role}
-        return any(of(a,r) and of(b,r) and not of(a,r)&of(b,r) for r in ('father','mother'))
+        both=[(of(a,r),of(b,r),r) for r in ('father','mother')]
+        if all(x&y for x,y,_ in both):return 'full'
+        return 'half' if any(x and y and not x&y or x&self.out[b,r] or y&self.out[a,r] for x,y,r in both) else 'part'
     def above(self,k,most=12):
         """Every ancestor, with the shortest way up to each."""
         out,wait={k:[k]},[k]
@@ -79,13 +83,17 @@ def pairs(f,kin):
             told=[z for one,other in ((a,b),(x,y)) for i in (one,other) for z in f.facts(i) if not (wed(z) and i==other and any(map(wed,f.facts(one))))]
             couple=lambda i:next((' and '.join(f.name(z) for z in sorted(p,key=lambda z:z!=i)) for p in kin.couples if i in p),f.name(i))
             one,two=together([role_word(f,a),role_word(f,x)]),together([role_word(f,b),role_word(f,y)])
-            halves=[kin.half(a,x),kin.half(b,y)]
-            one,two=[('half-' if h else '')+w for h,w in zip(halves,(one,two))]
-            all_four='Children of the two marriages share all four grandparents, not two.' if top[0]==2==low[0] else 'If both pairs were siblings, children of the two marriages share all four grandparents, not two.'
+            bonds=[kin.bond(a,x),kin.bond(b,y)]
+            by=[kin.parents[i][p[1]][0] for i,p in ((a,top),(b,low))]
+            one,two=[dict(full=w,half='half-'+w,part='children of one '+r)[h] for h,w,r in zip(bonds,(one,two),by)]
+            if 'part' in bonds:lede='Children of the two marriages are related on both sides. '+' and '.join(f'{f.name(i)} and {f.name(j)}' for h,i,j in zip(bonds,(a,b),(x,y)) if h=='part')+' share one parent on file, and nobody has shown whether they share the other.'
+            elif 'half' in bonds:lede=f"Children of the two marriages are related on both sides, and share {number(4-bonds.count('half'))} grandparents."
+            else:lede='Children of the two marriages share all four grandparents, not two.'
+            if min(top[0],low[0])<2:lede='If the links here hold: '+lede[0].lower()+lede[1:]
             fig=dict(type='pairs',alt=f'{f.name(a)} and {f.name(x)} joined by marriage to {f.name(b)} and {f.name(y)}',top=dict(n=couple(top[1]),c=f.country(top[1])),bottom=dict(n=couple(low[1]),c=f.country(low[1])),
                      left=dict(a=f.name(a),b=f.name(b),la=links[0]['l'],lb=links[2]['l']),right=dict(a=f.name(x),b=f.name(y),la=links[1]['l'],lb=links[3]['l']))
             yield dict(id='pairs-'+key(a,b,x,y),kind='pairs',title=f'Two {one} married two {two}',why=f'{f.name(a)} and {f.name(b)}, {f.name(x)} and {f.name(y)}',
-                       lede=f'Children of the two marriages are related on both sides, and share {"two" if all(halves) else "three"} grandparents.' if any(halves) else all_four,
+                       lede=lede,
                        people=[a,b,x,y],need=links,facts=links+told,fig=fig)
 
 def loops(f,kin):
@@ -107,7 +115,7 @@ def loops(f,kin):
         mates=[z for z,_ in [(next(o for o in p if o!=x),0) for p in kin.couples if x in p] if z in A and z in B and len(A[z])==len(left) and len(B[z])==len(right)]
         top=f.name(x)+(f' and {f.name(mates[0])}' if mates else '')
         column=lambda w:[dict(n=f.name(c),c=f.country(c),l=kin.parents[c][p][1]) for c,p in zip(w,w[1:])][::-1]
-        yield dict(id='loop-'+key(a,b),kind='loop',title='A husband and wife with the same ancestors' if min(i,j)>2 or min(i,j)<2 else f'{term} who married',why=f'{f.name(a)} and {f.name(b)} both descend from {top}',
+        yield dict(id='loop-'+key(a,b),kind='loop',title='A husband and wife with the same ancestor'+'s'*bool(mates) if min(i,j)!=2 or not mates else f'{term} who married',why=f'{f.name(a)} and {f.name(b)} both descend from {top}',
                    lede=f'{f.name(a)} and {f.name(b)} both descend from {top}.' if min(z["l"] for z in links)==2 else f'{f.name(a)} and {f.name(b)} may both descend from {top}.',
                    people=[a,b],need=links,facts=list(facts.values()),fig=dict(type='loop',alt=f'{f.name(a)} and {f.name(b)} both descend from {top}',top=dict(n=top,c=f.country(x)),left=column(left),right=column(right)))
 

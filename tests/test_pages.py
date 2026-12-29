@@ -113,6 +113,13 @@ class Stories(Base):
         s=self.one(f,'pairs')
         self.assertIn('half-',s['title'])
         self.assertIn('three grandparents',s['lede'])
+    def test_a_missing_parent_is_not_taken_for_the_same_one(self):
+        s=self.one(family(),'pairs')  # Corin has no mother on file.
+        self.assertIn('children of one father',s['title'])
+        self.assertNotIn('four',s['lede'])
+        ruled=dict(field='mother',value='A:5',grade='disproven',cites=CITE,reason='.',search='.',analysis='.',resolution='.')
+        self.assertIn('half-',self.one(family(extra=[('A:9',ruled)]),'pairs')['title'])
+        self.assertIn('four grandparents',self.one(family(extra=[('A:9',dict(ruled,grade='probable',next='.'))]),'pairs')['lede'])
     def test_siblings_who_scattered(self):
         s=self.one(family(),'scatter')
         self.assertEqual([(w['n'],w['c']) for w in s['fig']['who']],[('Finch Tarnwick','Lost with the ship Marigold'),('Lark Tarnwick','Thirdland')])
@@ -121,7 +128,7 @@ class Stories(Base):
         f=family(extra=[('A:5',dict(field='father',value='A:21',grade='possible',cites=CITE,reason='.',next='.')),
                         ('A:7',dict(field='father',value='A:21',grade='possible',cites=CITE,reason='.',next='.'))])
         s=self.one(f,'loop')
-        self.assertEqual((s['people'],s['title'],s['l']),(['A:2','A:3'],'First cousins who married',1))
+        self.assertEqual((s['people'],s['title'],s['l']),(['A:2','A:3'],'A husband and wife with the same ancestor',1))
     def test_a_sibling_ruled_out_makes_no_story(self):
         self.assertEqual([s for s in stories.find(family('disproven')) if s['kind']=='pairs'],[])
     def test_the_order_is_always_the_same(self):
