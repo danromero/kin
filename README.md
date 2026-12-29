@@ -52,6 +52,7 @@ kin finish Q012 --status open --next "Read 1781."
 
 - **Grades are limited by evidence.** A page nobody has transcribed can only support a guess. A family history can’t take a claim past possible.
 - **Parents need a second reader.** An agent from another AI company reads the scan without seeing the first answer. Until the two agree, the link can’t be called probable.
+- **Nothing on a page goes unweighed.** `kin lint` lists what the pages say that no claim deals with, such as a second child of the same name. A finish waits until each one is answered.
 - **Nothing filed disappears.** The family folder has its own Git history, and `kin` refuses a save that would drop something.
 
 The [research standard](docs/research-standard.md) explains the grades. `kin COMMAND --help` explains each command.

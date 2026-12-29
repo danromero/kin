@@ -539,6 +539,18 @@ def cmd_check(k,a):
     for q,h in k.held().items():print(f"{q} is held by {h['by']} since {h['since']}")
     for line in k.unfiled(data):print(line)
 
+def cmd_lint(k,a):
+    """What the pages on file say that no claim has dealt with. The same points stop a finish."""
+    import lint
+    k.ready()
+    if a.q:
+        data,before=k.draft(a.q,look=True).load(),Store(k.main).load()
+        who={i for i,p in data['people'].items() if p.get('claims')!=before['people'].get(i,{}).get('claims')}
+    else:data,who=Store(k.main).load(),None
+    found=lint.points(data,who)
+    for _,_,why in found:print('- '+why)
+    print(f"{len(found)} loose end{'s'*(len(found)!=1)}")
+
 # ---- writing ----
 def cmd_ask(k,a):
     k.ready()
@@ -896,6 +908,11 @@ def cmd_finish(k,a):
         fit(q)
         data['questions'][a.q]=q
         bad=references(data) or strict(data,before)
+        if not bad:
+            import lint
+            touched={i for i,p in data['people'].items() if p.get('claims')!=before['people'].get(i,{}).get('claims')}
+            bad=[w for _,_,w in lint.points(data,touched)]
+            if a.status=='settled':bad+=[w+'. Finish as open or parked' for w in lint.unsettled(lint.Desk(data),touched)]
         if bad:raise Problem('Nothing was saved. Fix these first:\n'+'\n'.join('  '+b for b in bad))
         k.verify(data)
         scans={s['name']:s['sha256'] for i,r in data['records'].items() if r!=before['records'].get(i) for s in r.get('scans',[])}
@@ -1007,6 +1024,8 @@ def parser():
     p=add('sql',cmd_sql,'Ask the database anything. Read only. No query lists the tables')
     p.add_argument('query',nargs='?')
     add('check',cmd_check,'Verify every file, link and scan, and rebuild the views')
+    p=add('lint',cmd_lint,'What the pages say that no claim has dealt with. Finish refuses while the people you changed have any')
+    p.add_argument('q',nargs='?',metavar='Q012',help='An open draft. Otherwise everything saved')
     p=add('ask',cmd_ask,'Add a question')
     p.add_argument('title')
     p.add_argument('--next',required=True)

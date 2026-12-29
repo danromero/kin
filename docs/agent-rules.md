@@ -8,7 +8,7 @@ This folder holds one family’s research. `kin` keeps it. Read the research sta
 2. `kin start Q012 --as claude-two` checks a question out. The first word is your maker. The rest tells sessions apart. Nobody else can hold that question, or change a person or record you have changed, until you finish.
 3. `kin file` saves scans and names them. `person`, `claim`, `note`, `family` and `search` record what you found. Log every search, above all the ones that found nothing.
 4. Capture every useful page when you find it, before you read on. Pages whose origin is still unclear go in `inbox`, one folder per collection, with a `source.txt` giving the archive, a link to each page and the image numbers.
-5. `kin finish Q012 --status open --next "…"` saves all of it or none of it, and says what is missing. `kin drop` gives the question back.
+5. `kin finish Q012 --status open --next "…"` saves all of it or none of it, and says what is missing. `kin lint Q001` lists loose ends first: anything a page says about someone you changed that no claim deals with. `kin drop` gives the question back.
 
 Track every letter, form and paid lookup with `kin request`. It records and never sends.
 

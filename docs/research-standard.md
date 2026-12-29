@@ -60,4 +60,8 @@ For proven or disproven claims supply `search`, `analysis`, `resolution` and a r
 
 Broken identifiers, ancestry cycles, missing or altered scans, incomplete citations, invalid grades and missing grounds stop a save. So does anything that would remove what was already filed. Namesakes, unusual lifespans and parental ages, repeated origins, open families and unplaced child mentions go to review. Record mentions explicitly during extraction. Software cannot infer all children from prose, inspect handwriting, determine independence reliably or decide genealogical proof.
 
+**Loose ends.** `kin lint` compares every claim with what the filed pages say, and a finish waits until the people you changed have none. It looks for a page that names a different parent, a baptism that names no father, another child of the same name within five years, a burial of a child who would have to be alive later, a cited entry that does not state the relationship, a copy cited in place of its original, and dates out of order. It never says which is right. Answer each one with a claim at the grade it deserves, disproven included, or say in the reason why the record does not count, and name it. When two candidates fit equally well, claim both as possible, so the choice shows. A question with a parent still in doubt cannot be settled.
+
+To make this work, write each role so the relationship is plain: “child”, “father of child”, “bride”, “mother of bride”, “daughter of testator”.
+
 Passing these checks never makes a link proven.
