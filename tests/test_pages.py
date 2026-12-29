@@ -117,6 +117,7 @@ class Stories(Base):
         s=self.one(family(),'pairs')  # Corin has no mother on file.
         self.assertIn('children of one father',s['title'])
         self.assertNotIn('four',s['lede'])
+        self.assertEqual((s['fig']['top']['n'],s['fig']['bottom']['n']) if 'one father married' in s['title'] else (s['fig']['bottom']['n'],s['fig']['top']['n']),('Odo Osterby','Sorrel Pettibone and Jory Tarnwick'))
         ruled=dict(field='mother',value='A:5',grade='disproven',cites=CITE,reason='.',search='.',analysis='.',resolution='.')
         self.assertIn('half-',self.one(family(extra=[('A:9',ruled)]),'pairs')['title'])
         self.assertIn('four grandparents',self.one(family(extra=[('A:9',dict(ruled,grade='probable',next='.'))]),'pairs')['lede'])
@@ -124,6 +125,10 @@ class Stories(Base):
         s=self.one(family(),'scatter')
         self.assertEqual([(w['n'],w['c']) for w in s['fig']['who']],[('Finch Tarnwick','Lost with the ship Marigold'),('Lark Tarnwick','Thirdland')])
         self.assertEqual(s['title'],'Two siblings, two ways out of Port Example')
+    def test_an_event_without_a_place_sends_nobody_abroad(self):
+        f=family()
+        f.people['A:10']['event'][0]['what']='Died before his wife'
+        self.assertEqual([s for s in stories.find(f) if s['kind']=='scatter'],[])
     def test_a_couple_with_one_ancestor(self):
         f=family(extra=[('A:5',dict(field='father',value='A:21',grade='possible',cites=CITE,reason='.',next='.')),
                         ('A:7',dict(field='father',value='A:21',grade='possible',cites=CITE,reason='.',next='.'))])

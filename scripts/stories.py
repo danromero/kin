@@ -90,7 +90,7 @@ def pairs(f,kin):
             elif 'half' in bonds:lede=f"Children of the two marriages are related on both sides, and share {number(4-bonds.count('half'))} grandparents."
             else:lede='Children of the two marriages share all four grandparents, not two.'
             if min(top[0],low[0])<2:lede='If the links here hold: '+lede[0].lower()+lede[1:]
-            fig=dict(type='pairs',alt=f'{f.name(a)} and {f.name(x)} joined by marriage to {f.name(b)} and {f.name(y)}',top=dict(n=couple(top[1]),c=f.country(top[1])),bottom=dict(n=couple(low[1]),c=f.country(low[1])),
+            fig=dict(type='pairs',alt=f'{f.name(a)} and {f.name(x)} joined by marriage to {f.name(b)} and {f.name(y)}',top=dict(n=couple(top[1]) if bonds[0]=='full' else f.name(top[1]),c=f.country(top[1])),bottom=dict(n=couple(low[1]) if bonds[1]=='full' else f.name(low[1]),c=f.country(low[1])),
                      left=dict(a=f.name(a),b=f.name(b),la=links[0]['l'],lb=links[2]['l']),right=dict(a=f.name(x),b=f.name(y),la=links[1]['l'],lb=links[3]['l']))
             yield dict(id='pairs-'+key(a,b,x,y),kind='pairs',title=f'Two {one} married two {two}',why=f'{f.name(a)} and {f.name(b)}, {f.name(x)} and {f.name(y)}',
                        lede=lede,
@@ -119,6 +119,7 @@ def loops(f,kin):
                    lede=f'{f.name(a)} and {f.name(b)} both descend from {top}.' if min(z["l"] for z in links)==2 else f'{f.name(a)} and {f.name(b)} may both descend from {top}.',
                    people=[a,b],need=links,facts=list(facts.values()),fig=dict(type='loop',alt=f'{f.name(a)} and {f.name(b)} both descend from {top}',top=dict(n=top,c=f.country(x)),left=column(left),right=column(right)))
 
+LOST=re.compile(r'\b(lost (?:at|on|with|in)|drown\w*|shipwreck\w*|wreck\w*|sank|sunk|went down|missing)\b',re.I)
 def scatter(f,kin):
     """Siblings who ended up in different countries."""
     done=set()
@@ -137,7 +138,10 @@ def scatter(f,kin):
             for k in ks:
                 if f.living(k):continue
                 p=f.people[k]
-                for z in p.get('event',[]):went.append((country(z.get('where')) or z['what'],z['what']+(', '+z['where'] if z.get('where') else ''),z['when'],k,LEVEL[z['grade']],z['claim'],1))
+                for z in p.get('event',[]):
+                    # An event with no place says nothing about where someone was, unless they were lost on the way.
+                    if country(z.get('where')):went.append((country(z['where']),z['where'],z['when'],k,LEVEL[z['grade']],z['claim'],0))
+                    elif LOST.search(z['what']):went.append((z['what'],z['what'],z['when'],k,LEVEL[z['grade']],z['claim'],1))
                 for z in p.get('residence',[]):went.append((country(z['what']),z['what'],z['when'],k,LEVEL[z['grade']],z['claim'],0))
                 for e in ('marriage','death','burial'):
                     if p.get(e+'_place'):went.append((country(p[e+'_place']),p[e+'_place'],p.get(e+'_date') or '',k,f.value(k,e+'_place')[1],f'{k}.{e}',0))
