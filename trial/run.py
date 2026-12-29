@@ -14,7 +14,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
 sys.path[:0]=[str(ROOT/'scripts'),str(HERE)]
-import kin, settings
+import kin, lint, settings
 from kin_store import Problem, Store, candidates, links
 from documents import PAPERS, QUESTION, START
 from answers import FACTS, LINES
@@ -22,6 +22,7 @@ from answers import FACTS, LINES
 RUNS=Path.home()/'kin-trials'
 ACCEPTED=('proven','probable')
 DAY='2026-01-02'
+STATED=('father','mother','spouse')+tuple(e+'_date' for e in ('birth','baptism','marriage','death','burial'))
 
 # ---- the pages ----
 def picture(p,dest):
@@ -202,7 +203,18 @@ def read(run):
         try:x=json.loads(line)
         except ValueError:continue
         if isinstance(x,dict) and x.get('type')=='result':end=x
-    return dict(lines=lines,facts=facts,finished=not drafts,cost=end.get('total_cost_usd'),turns=end.get('num_turns'),minutes=round((end.get('duration_ms') or 0)/60000,1),
+    # Every statement, by who it is about, named so that the same person matches in every run.
+    said={}
+    desk=lint.Desk(data)
+    def label(i):
+        """A person by the first page that names them, because two people here share a name."""
+        on=sorted((data['records'][k].get('url','~').split('org/')[-1],n) for k,w in desk.who.items() if data['records'][k].get('kind')=='original'
+                  for n,j in w.items() if j==i and not re.search('sponsor|witness',desk.entry[k][n]['role'],re.I))
+        return f"{fold(P[i]['name']).split()[0]} ({on[0][0]}.{on[0][1]})" if on else P[i]['name']
+    for i,p in P.items():
+        for c in p.get('claims',[]):
+            if c['field'] in STATED:said[f"{label(i)}: {c['field']} {label(c['value']) if c['value'] in P else c['value']}"]=c['grade']
+    return dict(said=said,lines=lines,facts=facts,finished=not drafts,cost=end.get('total_cost_usd'),turns=end.get('num_turns'),minutes=round((end.get('duration_ms') or 0)/60000,1),
                 people=len(P),records=len(data['records'])-1,claims=sum(len(p.get('claims',[])) for p in P.values()),
                 grades=dict(Counter(c['grade'] for p in P.values() for c in p.get('claims',[]))))
 
@@ -234,6 +246,12 @@ def score(folder):
             same+=len(set(cells))==1
             rows.append(f"  {'  ' if len(set(cells))==1 else '≠ '}{name(k)}  "+' | '.join(f'{m}: {c}' for m,c in zip(marks,cells)))
         out.extend(['',f'{title}: {same} of {len(rows)} the same in every run',*rows])
+    every=sorted({k for g in got.values() for k in g['said']})
+    same=[k for k in every if len({g['said'].get(k) for g in got.values()})==1]
+    taken=lambda x:x in ACCEPTED
+    firm=[k for k in every if any(taken(g['said'].get(k)) for g in got.values())]
+    out+=['',f'Statements about parents, marriages, births and deaths: {len(same)} of {len(every)} the same, with the same grade, in every run.',
+          f'  Of {len(firm)} accepted in some run, {sum(all(taken(g["said"].get(k)) for g in got.values()) for k in firm)} are accepted in all, {sum(any(g["said"].get(k)=="disproven" for g in got.values()) for k in firm)} are disproven in another.']
     offers=lambda x:', '.join(f'{n} {g}' for n,g in x)
     table('Lines',LINES,'lines',mark_line,lambda x:(f"{x['accepted']} {x['grade']}" if x['accepted'] else 'nobody')+(f" (offered {offers(x['offered'])})" if x['offered'] else ''),lambda k:k.ljust(5))
     table('Dates',FACTS,'facts',mark_fact,lambda x:offers(x['claims']) or 'none',lambda k:(k[0] or 'Osric').ljust(5)+' '+k[1].ljust(13))
