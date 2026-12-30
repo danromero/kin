@@ -510,6 +510,11 @@ class Guarding(Home):
         self.assertNotIn('Dee Other',str(out))
         self.assertNotIn('A:2',str(out))
         self.assertEqual(out['questions'],{})
+        cites=lambda *ids:[dict(record=i,information='primary',evidence='direct') for i in ids]
+        claim=dict(field='occupation',value='miller',grade='probable',reason='It says so.',next='Look on.',cleared=True)
+        data['people']['A:1']['claims']=[dict(claim,id='A:1/one',cites=cites('S0002')),dict(claim,id='A:1/two',cites=cites('S0001','S0002'),addresses=['A:1/one'])]
+        found=kin_store.cleared(data)['people']['A:1']['claims']
+        self.assertEqual([(c['id'],[t['record'] for t in c['cites']],'addresses' in c) for c in found],[('A:1/two',['S0001'],False)])
 
     def test_the_text_of_a_page_naming_someone_private_or_recent_stays_here(self):
         data=self.main_store()

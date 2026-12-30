@@ -484,11 +484,13 @@ def cleared(data):
         if r.get('version_of') not in R:r.pop('version_of',None)
         for f in ('alias','reading','blind','read_by','corrections'):r.pop(f,None)
         out['records'][k]=tidy(r)
-    claims={c['id'] for p in P.values() for c in p.get('claims',[]) if c.get('cleared')}
+    # A claim that rests only on records kept back stays back with them.
+    held=lambda c:not c.get('cleared') or bool(c.get('cites')) and not any(t['record'] in R for t in c['cites'])
+    claims={c['id'] for p in P.values() for c in p.get('claims',[]) if not held(c)}
     for k,p in P.items():
         found=[]
         for c in p.get('claims',[]):
-            if not c.get('cleared') or (c['field'] in KIN+('identity',) and c['value'] not in P) or c.get('event_record',next(iter(R),None)) not in R:continue
+            if held(c) or (c['field'] in KIN+('identity',) and c['value'] not in P) or c.get('event_record',next(iter(R),None)) not in R:continue
             c=dict(c,cites=[t for t in c.get('cites',[]) if t['record'] in R],addresses=[i for i in c.get('addresses',[]) if i in claims])
             entries={(i,e['n']) for i,r in out['records'].items() for e in r.get('entries',[])}
             c.pop('by',None)
