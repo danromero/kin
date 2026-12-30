@@ -54,7 +54,7 @@ To run it from anywhere, link it into a folder on your path: `ln -s "$PWD/kin" /
 
 Everything is one of four things, each a small file with fixed fields.
 
-- **Record** (`S0142`): one document, its citation, the people it names, and its scans.
+- **Record** (`S9042`): one document, its citation, the people it names, and its scans.
 - **Person** (`A:41`): every claim about them, each with a grade, a reason and the exact entry it rests on.
 - **Question** (`Q012`): what is unknown, the next check, and every search made, including the ones that found nothing.
 - **Request** (`L012`): one letter, form or paid lookup, and each step from drafted to answered.
@@ -64,7 +64,7 @@ An agent checks out a question, works in its own draft, and saves all of it or n
 ```sh
 kin start Q012 --as claude                                  # check out a question
 kin file Q012 scan.jpg --type baptism --country ie …        # save a scan and what it says
-kin claim Q012 A:41 father A:45 --grade possible --cite S0376.2:primary:direct …
+kin claim Q012 A:41 father A:45 --grade possible --cite S9076.2:primary:direct …
 kin claim Q012 A:41 residence "Port Example, Sampleland" --when 1851 …  # or event "Lost at sea" --when … --where …
 kin search Q012 --what … --scope … --result read_in_full …  # above all when nothing was found
 kin finish Q012 --status open --next "Read 1781."

@@ -58,7 +58,7 @@ def many(kind,empty=False):
             why=kind(x) if callable(kind) else next(iter(faults(x,kind)),None)
             if why:return f'entry {i} {why}'
     return check
-record_id=like(r'S\d{4}','S0142')
+record_id=like(r'S\d{4}','S9042')
 person_id=like(r'[A-Z]:[A-Za-z0-9]+','A:41')
 question_id=like(r'Q\d{3}','Q012')
 request_id=like(r'L\d{3}','L012')
@@ -341,7 +341,7 @@ def claim_gaps(c,R,who=None):
         if c.get('open_conflicts'):out.append(f'cannot be {grade} with a conflict still open')
     elif 'next' not in c:out.append('needs a next check')
     if c['field'] in ('father','mother') and grade!='disproven' and not any('entry' in t for t in c['cites']):
-        out.append('is a parent link, so it must cite the named entry, such as S0142.4')
+        out.append('is a parent link, so it must cite the named entry, such as S9042.4')
     if grade in ('proven','probable'):
         out+=[f"cites {t['record']}, whose citation is incomplete. Finish it with kin file --complete" for t in c['cites'] if R[t['record']].get('incomplete')]
         if c['field'] in ('father','mother','identity'):
@@ -522,7 +522,7 @@ def slug(v):
     return re.sub(r'[^a-z0-9]+','-',v.casefold()).strip('-')
 
 def scan_name(r,page,suffix):
-    """ie/1804-05-06_bally-test_marriage_test-sample_S0142_p1.jpg"""
+    """ie/1804-05-06_bally-test_marriage_test-sample_S9042_p1.jpg"""
     d=re.search(r'\d{4}(-\d\d){0,2}|\d{3}X',r.get('date',''))
     parts=[d[0].replace('X','0') if d else 'undated',slug(r['place']) if 'place' in r else 'no-place',r['type'],
            slug(r['names'])[:60].strip('-') if 'names' in r else 'no-names',r['id'],f'p{page}']

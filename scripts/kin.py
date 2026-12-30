@@ -826,7 +826,7 @@ def told(c):
 
 def citation(v,a):
     m=re.fullmatch(r'(S\d{4})(?:\.(\d+))?:(primary|secondary|unknown):(direct|indirect|negative)',v)
-    if not m:raise Problem(f'{v} should look like S0142.3:primary:direct')
+    if not m:raise Problem(f'{v} should look like S9042.3:primary:direct')
     t=dict(record=m[1],information=m[3],evidence=m[4])
     if m[2]:t['entry']=int(m[2])
     if m[4]=='negative':
@@ -1138,7 +1138,7 @@ def parser():
     p=add('file',cmd_file,'File a record with its scans, or complete one with --record')
     p.add_argument('q',metavar='Q012')
     p.add_argument('scans',nargs='*',help='Paths, or names inside the inbox. A download leaves the inbox when the question is finished')
-    p.add_argument('--record',metavar='S0142')
+    p.add_argument('--record',metavar='S9042')
     p.add_argument('--entry',action='append',metavar='"NAME; ROLE; A:41; 2"',help='Each person the record names. The profile they appear beside and the page are optional. Until you finish, start with 3= to put entry 3 right')
     p.add_argument('--correct',metavar='WHY',help='Replace text already on file. The old text is kept')
     for f in RECORD_TEXT:
@@ -1160,7 +1160,7 @@ def parser():
     p.add_argument('field',choices=FIELDS)
     p.add_argument('value')
     p.add_argument('--grade',required=True,choices=[g for g in GRADES if g!='unreviewed'])
-    p.add_argument('--cite',action='append',metavar='S0142.3:primary:direct')
+    p.add_argument('--cite',action='append',metavar='S9042.3:primary:direct')
     p.add_argument('--when',metavar='1851-03-30',help='The date of a residence or an event. Both need one')
     p.add_argument('--where',metavar='PLACE',help='Where an event happened')
     p.add_argument('--revise',metavar='A:41/c2')
@@ -1188,7 +1188,7 @@ def parser():
     p.add_argument('--note',required=True)
     p.add_argument('--records')
     p=add('read',cmd_read,'Read a scan blind, as the second reader')
-    p.add_argument('record',metavar='S0142')
+    p.add_argument('record',metavar='S9042')
     p.add_argument('--as',dest='agent',required=True,help=', '.join(COMPANIES))
     p.add_argument('--page',type=int,default=1)
     p.add_argument('--text')
