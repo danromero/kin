@@ -17,6 +17,6 @@ Track every letter, form and paid lookup with `kin request`. It records and neve
 
 - Preserve wording, translations, negatives, rival identities and every child. Cite the named entry, such as S9042.3, for a parent link.
 - Never promote a lead or merge two people silently. Counting sources proves nothing.
-- A parent or identity link needs a blind reading by an agent from another company before it can be probable: `kin read S9042 --as NAME`. If you are that second reader, do not open the record first. Never sign as another company.
+- A parent or identity link needs a blind reading by an agent from another company before it can be probable: `kin read S9042 --as NAME`. If you are that second reader, read only the copy it gives you, and do not open the record or its scan first. Never sign as another company.
 - Ask before you search for living people, publish, contact anyone, spend money or open an account.
 - Nothing from this folder goes into the kin code, its tests, its issues or its commit messages.

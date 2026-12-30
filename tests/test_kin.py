@@ -1,5 +1,5 @@
 """The research store, exercised with invented people in throwaway folders."""
-import contextlib, copy, io, json, os, subprocess, sys, tempfile, unittest
+import contextlib, copy, io, json, os, struct, subprocess, sys, tempfile, unittest, zlib
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parents[1]/'scripts'))
 import kin, kin_store, privacy, settings
@@ -7,6 +7,10 @@ from kin_store import Store, digest, is_date, said, scan_name
 
 FULL=['--archive','Test archive','--locator','p. 1','--url','https://example.org/1','--accessed','2026-01-02','--kind','original','--copy','image',
       '--informant','the priest','--transcription','Baptized Ann, daughter of Tom.']
+
+def plain_png(words=None):
+    part=lambda kind,body:struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body))
+    return b'\x89PNG\r\n\x1a\n'+part(b'IHDR',struct.pack('>IIBBBBB',1,1,8,0,0,0,0))+(part(b'tEXt',words) if words else b'')+part(b'IDAT',zlib.compress(b'\0\x80'))+part(b'IEND',b'')
 
 def person(key,name,**more):
     return dict(id=key,name=name,records=['S0001'],**more)
@@ -207,9 +211,7 @@ class Refusing(Home):
         self.assertEqual(self.main_store()['people']['A:1'].get('claims')[0]['grade'],'unreviewed')
         self.assertIn('will not count',self.ok('read',s,'--as','claude-two','--text','Tom'))
         self.no('another company','finish','Q001','--status','open','--next','More.')
-        blind=self.ok('read',s,'--as','codex')
-        self.assertNotIn('daughter of Tom',blind)
-        self.assertIn('.jpg',blind)
+        self.assertNotIn('bally',self.no('cannot be copied','read',s,'--as','codex').casefold())
         self.assertIn('daughter of Tom',self.ok('read',s,'--as','codex','--text','Ann, d. of Tom'))
         self.ok('claim','Q001','A:1','mother','A:3','--grade','possible','--cite',s+'.2:primary:direct','--reason','x','--next','y')
         self.assertIn('mother, proposed and not in the tree: Tim Test',self.ok('show','A:1','--draft','Q001'))
@@ -221,6 +223,36 @@ class Refusing(Home):
         self.no('settled','read',s,'--as','codex','--agrees','yes')
         self.ok('read',s,'--as','codex','--agrees','yes','--note','Tom on the enlarged scan.')
         self.ok('finish','Q001','--leave-gaps','--status','open','--next','More.')
+    def test_the_second_reader_is_told_nothing_but_the_page(self):
+        path=self.home.parent/'scan.png'
+        path.write_bytes(plain_png(b'Title\0Baptism of Ann, daughter of Tom'))
+        s=self.file(scan=path)
+        said=self.ok('read',s,'--as','codex')
+        shown=Path(said.splitlines()[0])
+        self.assertEqual(shown.name,'page-1.png')
+        for clue in ('ann ','ann,','tom','bally','1804','baptism','test archive','p. 1',str(self.home).casefold()):self.assertNotIn(clue,said.casefold())
+        self.assertEqual(shown.read_bytes(),plain_png())
+        self.ok('read',s,'--as','codex','--text','Ann, d. of Tom')
+        self.assertFalse(shown.exists())
+    def test_reading_a_page_again_replaces_what_that_company_said(self):
+        s=self.file()
+        self.ok(*self.link(s,grade='probable'))
+        self.ok('read',s,'--as','codex','--text','Ann, d. of Tom')
+        self.ok('read',s,'--as','codex','--agrees','yes')
+        self.assertIn('checked',self.ok('show',s,'--draft','Q001'))
+        self.ok('read',s,'--as','codex-two','--text','Ann, d. of Tim')
+        self.no('compared and agree','finish','Q001','--status','open','--next','More.')
+        self.ok('read',s,'--as','codex-two','--agrees','no','--note','Tim, not Tom','--differs','2')
+        self.no('compared and agree','finish','Q001','--status','open','--next','More.')
+        self.ok('read',s,'--as','codex-two','--text','Ann, d. of Tom')
+        self.ok('read',s,'--as','codex-two','--agrees','yes')
+        self.assertIn('Tim',self.ok('show',s,'--draft','Q001'))
+        self.ok('finish','Q001','--leave-gaps','--status','open','--next','More.')
+    def test_an_empty_search_can_say_it_was_tested(self):
+        empty=('search','Q001','--what','Ann','--scope','Index, 1801 to 1804','--result','partly_read','--note','Nobody of that name')
+        self.assertIn('--tested',self.ok(*empty))
+        self.assertNotIn('--tested',self.ok(*empty,'--tested','The same search found Dee, known to be on p. 4'))
+        self.assertIn('tested: The same search found Dee',self.ok('show','Q001','--draft','Q001'))
     def test_a_compiled_account_alone_is_possible_at_most(self):
         s=self.ok('file','Q001',self.scan(),'--type','book','--country','ie','--title','A family history','--entry','Ann; child; A:1',*[x if x!='original' else 'authored' for x in FULL]).split()[0]
         born=('claim','Q001','A:1','birth_date','1801-02-03','--cite',s+'.1:secondary:direct','--reason','x','--next','y')

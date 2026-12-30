@@ -84,7 +84,7 @@ RECORD=dict(id=(NEED,record_id),alias=(MAY,many(text)),title=(NEED,text),type=(N
             accessed=(MAY,day),kind=(MAY,one_of('original','derivative','authored')),copy=(MAY,one_of(*COPIES)),
             language=(MAY,text),transcription=(MAY,text),translation=(MAY,text),informant=(MAY,text),gap=(MAY,text),reading=(MAY,text),read_by=(MAY,many(text)),blind=(MAY,many(READING)),corrections=(MAY,many(FIX)),
             version_of=(MAY,record_id),entries=(MAY,many(ENTRY)),nobody=(MAY,text),scans=(MAY,many(SCAN)),incomplete=(MAY,flag),cleared=(MAY,flag))
-SEARCH=dict(date=(NEED,day),what=(NEED,text),scope=(NEED,text),result=(NEED,one_of(*RESULTS)),note=(NEED,text),
+SEARCH=dict(date=(NEED,day),what=(NEED,text),scope=(NEED,text),result=(NEED,one_of(*RESULTS)),note=(NEED,text),tested=(MAY,text),
             records=(MAY,many(record_id)),by=(MAY,text),cleared=(MAY,flag))
 FAMILY=dict(parents=(NEED,many(person_id)),children=(MAY,many(person_id)),mentions=(MAY,many(text)),record=(NEED,record_id),scope=(MAY,text))
 QUESTION=dict(id=(NEED,question_id),title=(NEED,text),status=(NEED,one_of(*STATUSES)),next=(MAY,text),people=(MAY,many(person_id)),
@@ -253,7 +253,7 @@ def stage(r):
     if record_gaps(r):return 'read'
     looked=pages(r)
     first=first_readers(r)
-    agreed={b['sha256'] for b in r.get('blind',[]) if b.get('agrees')=='yes' and company(b['by']) not in first}
+    agreed={b['sha256'] for b in latest(r) if b.get('agrees')=='yes' and company(b['by']) not in first}
     return 'checked' if looked and all(s['sha256'] in agreed for s in looked) else 'sourced'
 
 def unread_yet(r):
@@ -354,6 +354,10 @@ def pages(r):
     """The scans someone can look at. Saved text is not a scan."""
     return [s for s in r.get('scans',[]) if not s['name'].endswith(('.txt','.md','.csv'))]
 
+def latest(r):
+    """Each company's last reading of each page. Reading a page again replaces what that company said before, which stays on file."""
+    return list({(company(b['by']),b['sha256']):b for b in r.get('blind',[])}.values())
+
 def first_readers(r,c=None):
     """Companies whose reading is already on file, so a reading by them is not a second one."""
     return {company(b) for b in r.get('read_by') or (c or {}).get('by',[])[:1]}
@@ -373,7 +377,7 @@ def unread(c,R,grade,who=None):
         wanted=pages(r) if page is None or page>len(pages(r)) else [pages(r)[page-1]]
         if 'entry' not in t:out.append(f"must cite the named entry in {t['record']}, such as {t['record']}.2")
         first=first_readers(r,c)
-        second=[b for b in r.get('blind',[]) if company(b['by']) not in first]
+        second=[b for b in latest(r) if company(b['by']) not in first]
         at=lambda ws:', '.join(str(pages(r).index(w)+1) for w in ws)
         entries=r.get('entries',[])
         people={who}|{e.get('near') for e in entries if e['n']==t.get('entry')}

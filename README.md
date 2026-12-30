@@ -10,7 +10,7 @@ Your family stays on your computer, in a folder of its own. `kin` has no server 
 
 - **Remembers the whole case.** Every record, claim, question and search is on file, including the searches that found nothing.
 - **Limits certainty.** The evidence on file caps how sure a claim can be. Unproven links stay marked on every page.
-- **Asks for a second reader.** A parent stays unproven until an agent from another company has read the page without seeing the first answer.
+- **Asks for a second reader.** A parent stays unproven until an agent from another company has read the page without seeing the first answer. The page is copied under a plain name first, so nothing in its file name or details gives the answer away.
 - **Finds loose ends.** `kin lint` lists what a page says and nobody dealt with. A save waits until each is answered or set aside.
 - **Lets agents share the work.** Each holds one question, and all of its work is saved or none of it.
 - **Draws the results.** A picture of origins, a tree, a report on each line, and the stories the research holds. Code draws them, so the same research gives the same page.

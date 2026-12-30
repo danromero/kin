@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 from kin_store import *
 from kin_store import FOLDERS
-import letters, settings
+import blind, letters, settings
 
 ROOT=Path(__file__).resolve().parents[1]
 ARCHIVE_NAME=re.compile(r'\d{4,9}(?:_\w+)*_\d{3,5}(?: \(\d+\))?\.(?:jpe?g|png|tiff?|jp2|pdf)$',re.I)  # Named by image group and number, as FamilySearch and most archives do.
@@ -370,7 +370,7 @@ def cmd_show(k,a):
             print('  parents: '+', '.join(name(i) for i in f['parents'])+f"\n  from {f['record']}")
             for i in f.get('children',[]):print('  child: '+name(i))
             for m in f.get('mentions',[]):print('  child not yet identified: '+m)
-        for s in x.get('searches',[]):print(f"\n  {s['date']} {s['what']}\n      {s['scope']}\n      {s['result']}: {s['note']}"+(f" [{', '.join(s['records'])}]" if 'records' in s else ''))
+        for s in x.get('searches',[]):print(f"\n  {s['date']} {s['what']}\n      {s['scope']}\n      {s['result']}: {s['note']}"+(f"\n      tested: {s['tested']}" if 'tested' in s else '')+(f" [{', '.join(s['records'])}]" if 'records' in s else ''))
         for y in letters.about(key,data):print(f"\n  request {letters.short(y)}: {y['title']}")
         for n in x.get('notes',[]):print(f"\n  {n['text']}")
 
@@ -481,16 +481,14 @@ def cmd_sql(k,a):
 def second_look(r):
     """What a sourced file waits for: a blind reading, a comparison to settle, or nothing more."""
     first=first_readers(r)
-    by={}
-    for b in r.get('blind',[]):
-        if company(b['by']) not in first:by[b['sha256']]=b
+    by={b['sha256']:b for b in latest(r) if company(b['by']) not in first}
     got=[by.get(s['sha256']) for s in pages(r)]
     if not all(got):return 'check'
     return 'settle' if any(b.get('agrees')!='yes' and b.get('differs')!=[] for b in got) else None
 
 def disputed(r):
     names={e['n']:e['name'] for e in r.get('entries',[])}
-    out=sorted({n for b in r.get('blind',[]) if b.get('agrees')=='no' for n in b.get('differs',[])})
+    out=sorted({n for b in latest(r) if b.get('agrees')=='no' for n in b.get('differs',[])})
     return 'entry '+', '.join(f"{n} {names.get(n,'')}".strip() for n in out) if out else 'not compared, or nobody said which entries'
 
 STEPS=dict(read='Read these pages. Transcribe them with kin file QUESTION --record ID --transcription @reading.txt --entry …, or --nobody WHY when a page names nobody',
@@ -914,15 +912,17 @@ def cmd_search(k,a):
         data=k.draft(a.q).load()
         q=data['questions'][a.q]
         s=dict(date=today(),what=a.what,scope=value(a.scope),result=a.result,note=value(a.note),by=k.held()[a.q]['by'])
+        if a.tested:s['tested']=value(a.tested)
         if a.records:s['records']=split(a.records)
         if a.result=='found' and not a.records:raise Problem('A find needs --records. File what you found first')
         q.setdefault('searches',[]).append(s)
         k.verify(data)
         k.save(a.q,[q],f'{a.q} search')
+    if a.result=='partly_read' and not a.records and not a.tested:print('Would this search have found them? Run it the same way for someone known to be in the collection, and log that with --tested.')
     if a.result=='partly_read':print('If any page here looked useful, capture it in the inbox now, with its link in source.txt. A screenshot will do if you cannot download it.')
 
 def cmd_read(k,a):
-    """A blind second reading. Shows the scan and nothing anyone has said about it."""
+    """A blind second reading. Shows a plain copy of the scan and nothing anyone has said about it, in words, in its name or inside the file."""
     k.ready()
     if company(a.agent) not in COMPANIES.values():raise Problem('Say who you are: --as '+', '.join(COMPANIES))
     if record_id(a.record):raise Problem(f'{a.record} is not a record')
@@ -952,10 +952,15 @@ def cmd_read(k,a):
             if differs is not None:mine[-1]['differs']=differs
             if a.note:mine[-1]['note']=value(a.note)
         elif not a.text:
-            print(next(str(f/s['name']) for f in k.scan_folders(q) if (f/s['name']).exists()))
-            print(f"Page {a.page} of {len(scans)}. {r.get('locator','')}\nRead it without opening the record, the claims or the notes. Copy every name, date, age, relationship and place as written, and mark what you cannot read."+(f"\nSubmitting any page shows the earlier reading of all {len(scans)}. Read every page you mean to read before you submit the first." if len(scans)>1 else '')+f"\nThen: kin read {a.record} --page {a.page} --as {a.agent} --text @reading.txt")
+            leaf=tuple(int(x) for x in (a.leaf.split('-')*2)[:2]) if re.fullmatch(r'\d+(-\d+)?',a.leaf or '') else (0,0)
+            try:copies=blind.copy(next(f/s['name'] for f in k.scan_folders(q) if (f/s['name']).exists()),s['sha256'],leaf)
+            except blind.TooMany as e:raise Problem(f'This PDF has {e} pages. Ask whoever wants it read which of them to read, up to 60 at a time: --leaf 12, or --leaf 12-14')
+            except ValueError as e:raise Problem(f'Page {a.page} of {a.record} cannot be copied without its details ({e}). Save a plain screenshot of it, file that with the record, and have that read')
+            print('\n'.join(map(str,copies)))
+            print(f"Page {a.page} of {len(scans)}. This copy leaves out the file's name, its details and where it came from, because they can give the answer away.\nRead only this copy. Do not open the record, its scan, the claims or the notes. Copy every name, date, age, relationship and place as written, and mark what you cannot read."+(f"\nSubmitting any page shows the earlier reading of all {len(scans)}. Read every page you mean to read before you submit the first." if len(scans)>1 else '')+f"\nThen: kin read {a.record} --page {a.page} --as {a.agent} --text @reading.txt")
             return
         else:r.setdefault('blind',[]).append(dict(by=a.agent,date=today(),sha256=s['sha256'],text=value(a.text)))
+        blind.clear(s['sha256'])
         why=f'{a.record} '+(f"readings compared by {a.agent}: {'agree' if a.agrees=='yes' else 'differ'}" if a.agrees else f'read blind by {a.agent}')
         if q:k.save(q,[r],why)
         else:k.save_main(r,why)
@@ -1186,12 +1191,14 @@ def parser():
     p.add_argument('--scope',required=True,help='Collection, places, years, names and pages covered')
     p.add_argument('--result',required=True,choices=RESULTS)
     p.add_argument('--note',required=True)
+    p.add_argument('--tested',metavar='"Found Ann, known to be on p. 4"',help='When nothing was found: the same search run for someone known to be in the collection, and whether it found them')
     p.add_argument('--records')
     p=add('read',cmd_read,'Read a scan blind, as the second reader')
     p.add_argument('record',metavar='S9042')
     p.add_argument('--as',dest='agent',required=True,help=', '.join(COMPANIES))
     p.add_argument('--page',type=int,default=1)
     p.add_argument('--text')
+    p.add_argument('--leaf',metavar='12-14',help='Which pages inside a long PDF to copy out')
     p.add_argument('--agrees',choices=('yes','no'),help='After reading: do the two readings match on every name, date, relationship and place?')
     p.add_argument('--note',help='What differs, or how the difference was settled')
     p.add_argument('--differs',metavar='2,5',help='With --agrees no: the entries whose name, age, place or relationship differs, or none if only something outside them does. A link that rests on other entries is not held back')
