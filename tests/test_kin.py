@@ -542,6 +542,14 @@ class Guarding(Home):
         self.ok('file','Q002','--record',s,'--title','Baptism with Dee Other','--correct','Full title')
         self.ok('finish','Q002','--status','open','--next','Read on.')
         self.no('name someone private: '+s,'export')
+        self.ok('start','Q002','--as','claude')
+        self.no('Choose --clear or --keep-back','file','Q002','--record',s,'--clear','--keep-back')
+        self.ok('file','Q002','--record',s,'--keep-back')
+        self.ok('finish','Q002','--status','open','--next','Read on.')
+        self.ok('export')
+        self.assertNotIn(s,(self.home/'out/cleared.json').read_text())
+        kept=self.main_store()['records'][s]
+        self.assertEqual((kept['title'],any(x.get('cleared') for x in [kept]+kept['entries'])),('Baptism with Dee Other',False))
 
 class Folder(unittest.TestCase):
     def setUp(self):

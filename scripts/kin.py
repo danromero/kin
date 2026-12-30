@@ -710,6 +710,7 @@ def cmd_start(k,a):
     cmd_show(k,a)
 
 def cmd_file(k,a):
+    if a.clear and a.keep_back:raise Problem('Choose --clear or --keep-back')
     with k.lock():
         store=k.draft(a.q)
         data=store.load()
@@ -770,6 +771,8 @@ def cmd_file(k,a):
         if a.clear:
             r['cleared']=True
             for e in r.get('entries',[]):e['cleared']=True
+        if a.keep_back:
+            for x in [r]+r.get('entries',[]):x.pop('cleared',None)
         gaps=record_gaps(r)
         if gaps:r['incomplete']=True
         else:r.pop('incomplete',None)
@@ -1140,6 +1143,7 @@ def parser():
     p.add_argument('--correct',metavar='WHY',help='Replace text already on file. The old text is kept')
     for f in RECORD_TEXT:
         p.add_argument('--'+f.replace('_','-'),**({'choices':dict(type=TYPES,kind=('original','derivative','authored'),copy=COPIES)[f]} if f in ('type','kind','copy') else {}))
+    p.add_argument('--keep-back',action='store_true',help='Undo --clear, so the record stays here and out of the export')
     p=add('person',cmd_person,'Add a person, or mark one on file as historical with --person')
     p.add_argument('q',metavar='Q012')
     p.add_argument('name',nargs='?')

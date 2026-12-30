@@ -119,7 +119,7 @@ Back this folder up yourself. Its Git history is on the same disk, and the scans
 | `lines` | Lines by name, such as `{"The Sample line": "A:41"}`. Without it, the grandparents’ lines |
 | `countries` | The country for a town or state that ends a place, such as `{"Sampleshire": "Sampleland"}` |
 | `settlers` | Where to guess someone was born when their family had just crossed, such as `{"Newland": ["Oldland", 1700]}` |
-| `export` | Where `kin export` writes the part you marked as cleared |
+| `export` | Where `kin export` writes the part you marked as cleared. `kin file --record S0001 --keep-back` takes a record out again |
 
 ## Privacy
 
